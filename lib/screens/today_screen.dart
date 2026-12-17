@@ -1,0 +1,436 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
+
+import '../main.dart';
+import '../models/entry.dart';
+import '../services/auth.dart';
+import '../services/settings.dart';
+import '../services/vault_service.dart';
+import '../theme.dart';
+import '../widgets.dart';
+import 'reveal_screen.dart';
+import 'vault_screen.dart';
+
+const _maxChars = 120;
+const _maxClip = Duration(seconds: 10);
+
+class TodayScreen extends StatefulWidget {
+  const TodayScreen({super.key});
+
+  @override
+  State<TodayScreen> createState() => _TodayScreenState();
+}
+
+class _TodayScreenState extends State<TodayScreen> {
+  final _vault = VaultService.instance;
+  final _text = TextEditingController();
+  final _recorder = AudioRecorder();
+  final _player = AudioPlayer();
+  final _picker = ImagePicker();
+
+  File? _audio, _photo, _video;
+  bool _recording = false;
+  bool _playing = false;
+  int _recSeconds = 0;
+  Timer? _recTimer;
+  bool _sealing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _text.addListener(() => setState(() {}));
+    _player.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _playing = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _recTimer?.cancel();
+    _recorder.dispose();
+    _player.dispose();
+    _text.dispose();
+    // throw away any unsealed temp media
+    for (final f in [_audio, _photo, _video]) {
+      f?.delete().ignore();
+    }
+    super.dispose();
+  }
+
+  // ---------- voice ----------
+
+  Future<void> _toggleRecord() async {
+    if (_recording) return _stopRecord();
+    if (!await _recorder.hasPermission()) {
+      if (mounted) toast(context, 'Allow microphone access to record a voice note.');
+      return;
+    }
+    final dir = await getTemporaryDirectory();
+    final path = '${dir.path}/voice-${DateTime.now().millisecondsSinceEpoch}.m4a';
+    await _recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc, bitRate: 64000),
+        path: path);
+    setState(() {
+      _recording = true;
+      _recSeconds = 0;
+    });
+    _recTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+      setState(() => _recSeconds++);
+      if (_recSeconds >= _maxClip.inSeconds) _stopRecord();
+    });
+  }
+
+  Future<void> _stopRecord() async {
+    _recTimer?.cancel();
+    final path = await _recorder.stop();
+    if (!mounted) return;
+    setState(() {
+      _recording = false;
+      if (path != null) {
+        _audio?.delete().ignore();
+        _audio = File(path);
+      }
+    });
+  }
+
+  Future<void> _playAudio() async {
+    final a = _audio;
+    if (a == null) return;
+    if (_playing) {
+      await _player.stop();
+      setState(() => _playing = false);
+    } else {
+      await _player.play(DeviceFileSource(a.path));
+      setState(() => _playing = true);
+    }
+  }
+
+  // ---------- photo & video ----------
+
+  Future<void> _pickPhoto() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: C.card,
+      builder: (_) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.pop(context, ImageSource.camera)),
+          ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(context, ImageSource.gallery)),
+        ]),
+      ),
+    );
+    if (source == null) return;
+    final x = await AppLockGuard.run(
+        () => _picker.pickImage(source: source, maxWidth: 1600, imageQuality: 80));
+    if (x != null && mounted) setState(() => _photo = File(x.path));
+  }
+
+  Future<void> _pickVideo() async {
+    final x = await AppLockGuard.run(
+        () => _picker.pickVideo(source: ImageSource.camera, maxDuration: _maxClip));
+    if (x != null && mounted) setState(() => _video = File(x.path));
+  }
+
+  // ---------- seal ----------
+
+  bool get _canSeal =>
+      !_recording && (_text.text.trim().isNotEmpty || _audio != null || _photo != null || _video != null);
+
+  Future<void> _seal() async {
+    final now = DateTime.now();
+    final opens = DateFormat('d MMMM y').format(DateTime(now.year + 1, now.month, now.day));
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: C.card,
+        title: const Text('Seal today?'),
+        content: Text("You won't be able to read or change it until $opens."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Not yet')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Seal it')),
+        ],
+      ),
+    );
+    if (go != true) return;
+    setState(() => _sealing = true);
+    try {
+      await _player.stop();
+      await _vault.seal(text: _text.text, audio: _audio, photo: _photo, video: _video);
+      _audio = _photo = _video = null;
+      _text.clear();
+    } catch (e) {
+      if (mounted) toast(context, "Couldn't seal: $e");
+    } finally {
+      if (mounted) setState(() => _sealing = false);
+    }
+  }
+
+  // ---------- UI ----------
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final sealed = _vault.today;
+    final unlocked = _vault.unlockedToday();
+
+    return AppPage(
+      gap: 22,
+      children: [
+        Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(DateFormat('EEEE').format(now).toUpperCase(), style: label),
+              const SizedBox(height: 4),
+              Text(DateFormat('d MMMM').format(now), style: heading(28)),
+            ]),
+          ),
+          RoundIconButton(Icons.calendar_month_outlined,
+              tooltip: 'Your vault',
+              onPressed: () => push(context, const VaultScreen()).then((_) => setState(() {}))),
+        ]),
+        if (unlocked.isNotEmpty) _UnlockedBanner(entry: unlocked.first),
+        if (sealed != null) _SealedToday(entry: sealed, streak: _vault.streak()) else ..._capture(),
+      ],
+      bottom: sealed != null
+          ? []
+          : [
+              PrimaryButton(
+                'Seal until ${DateFormat('d MMM y').format(DateTime(now.year + 1, now.month, now.day))}',
+                icon: Icons.lock_outline,
+                busy: _sealing,
+                onPressed: _canSeal ? _seal : null,
+              ),
+              _BackupNote(),
+            ],
+    );
+  }
+
+  List<Widget> _capture() => [
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('How was today, in one line?',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500, color: C.soft)),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _text,
+            maxLength: _maxChars,
+            minLines: 3,
+            maxLines: 4,
+            textCapitalization: TextCapitalization.sentences,
+            style: heading(21, weight: FontWeight.w500),
+            decoration: InputDecoration(
+              hintText: 'Write one sentence…',
+              hintStyle: const TextStyle(color: C.faint),
+              filled: true,
+              fillColor: C.card,
+              contentPadding: const EdgeInsets.all(20),
+              counterStyle: small,
+              border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  borderSide: const BorderSide(color: C.line)),
+              enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  borderSide: const BorderSide(color: C.line)),
+              focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  borderSide: const BorderSide(color: C.accent)),
+            ),
+          ),
+        ]),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Add something to it (optional)', style: TextStyle(fontSize: 15, color: C.muted)),
+          const SizedBox(height: 12),
+          Row(children: [
+            _MediaButton(
+              icon: _recording ? Icons.stop : Icons.mic_none,
+              label: _recording ? 'Stop' : 'Voice',
+              on: _audio != null || _recording,
+              onTap: _toggleRecord,
+            ),
+            const SizedBox(width: 10),
+            _MediaButton(
+                icon: Icons.image_outlined, label: 'Photo', on: _photo != null, onTap: _pickPhoto),
+            const SizedBox(width: 10),
+            _MediaButton(
+                icon: Icons.videocam_outlined, label: 'Video', on: _video != null, onTap: _pickVideo),
+          ]),
+        ]),
+        if (_recording)
+          _MediaRow(
+            icon: Icons.fiber_manual_record,
+            iconColor: C.danger,
+            text: 'Recording… 0:${_recSeconds.toString().padLeft(2, '0')} / 0:10',
+          ),
+        if (_audio != null && !_recording)
+          _MediaRow(
+            icon: _playing ? Icons.stop_circle_outlined : Icons.play_circle_outline,
+            text: 'Voice note',
+            onTap: _playAudio,
+            onRemove: () => setState(() {
+              _audio?.delete().ignore();
+              _audio = null;
+            }),
+          ),
+        if (_photo != null)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Stack(children: [
+              Image.file(_photo!, height: 180, width: double.infinity, fit: BoxFit.cover),
+              Positioned(
+                right: 8,
+                top: 8,
+                child: RoundIconButton(Icons.close,
+                    tooltip: 'Remove photo', onPressed: () => setState(() => _photo = null)),
+              ),
+            ]),
+          ),
+        if (_video != null)
+          _MediaRow(
+              icon: Icons.videocam_outlined,
+              text: 'Video clip added',
+              onRemove: () => setState(() => _video = null)),
+      ];
+}
+
+class _MediaButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+  const _MediaButton({required this.icon, required this.label, required this.on, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Semantics(
+          button: true,
+          selected: on,
+          child: CardBox(
+            onTap: onTap,
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            color: on ? const Color(0xFF2A2518) : C.card,
+            border: on ? C.accent : C.line,
+            child: Column(children: [
+              Icon(icon, size: 22),
+              const SizedBox(height: 8),
+              Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+            ]),
+          ),
+        ),
+      );
+}
+
+class _MediaRow extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String text;
+  final VoidCallback? onTap;
+  final VoidCallback? onRemove;
+  const _MediaRow(
+      {required this.icon, required this.text, this.iconColor = C.accent, this.onTap, this.onRemove});
+
+  @override
+  Widget build(BuildContext context) => CardBox(
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: Row(children: [
+          Icon(icon, color: iconColor),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text, style: const TextStyle(color: C.soft))),
+          if (onRemove != null)
+            IconButton(
+                tooltip: 'Remove', onPressed: onRemove, icon: const Icon(Icons.close, color: C.muted)),
+        ]),
+      );
+}
+
+class _SealedToday extends StatelessWidget {
+  final Entry entry;
+  final int streak;
+  const _SealedToday({required this.entry, required this.streak});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      CardBox(
+        padding: const EdgeInsets.all(24),
+        child: Column(children: [
+          const Icon(Icons.lock_outline, color: C.accent, size: 36),
+          const SizedBox(height: 14),
+          Text("Today's line is sealed", style: heading(22)),
+          const SizedBox(height: 8),
+          Text('It opens on ${DateFormat('d MMMM y').format(entry.unlockAt)}.',
+              textAlign: TextAlign.center, style: body),
+          const SizedBox(height: 16),
+          Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+            if (entry.text.isNotEmpty) const Pill('1 line'),
+            if (entry.audioFile != null) const Pill('Voice note'),
+            if (entry.photoFile != null) const Pill('Photo'),
+            if (entry.videoFile != null) const Pill('Video'),
+          ]),
+        ]),
+      ),
+      const SizedBox(height: 16),
+      Text(streak == 1 ? '1 day in a row. See you tomorrow.' : '$streak days in a row. See you tomorrow.',
+          style: small),
+    ]);
+  }
+}
+
+class _UnlockedBanner extends StatelessWidget {
+  final Entry entry;
+  const _UnlockedBanner({required this.entry});
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: C.accent,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => push(context, RevealScreen(entry: entry)),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(children: [
+              const CircleAvatar(
+                  radius: 24,
+                  backgroundColor: C.onAccent,
+                  child: Icon(Icons.lock_open, color: C.accent)),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('A memory unlocked today',
+                      style: TextStyle(
+                          color: C.onAccent, fontSize: 17, fontWeight: FontWeight.w600)),
+                  Text('Sealed on ${DateFormat('d MMM y').format(entry.date)} · Tap to open',
+                      style: const TextStyle(color: Color(0xFF3D3015), fontSize: 14)),
+                ]),
+              ),
+              const Icon(Icons.chevron_right, color: C.onAccent),
+            ]),
+          ),
+        ),
+      );
+}
+
+class _BackupNote extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final s = Settings.instance;
+    final drive = s.backup == BackupProvider.googleDrive && s.backupEnabled;
+    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      Icon(drive ? Icons.cloud_done_outlined : Icons.smartphone, size: 14, color: C.muted),
+      const SizedBox(width: 6),
+      Text(drive ? 'Encrypted and backed up to your Google Drive' : 'Encrypted, on this phone only',
+          style: small),
+    ]);
+  }
+}
