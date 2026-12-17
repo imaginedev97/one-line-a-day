@@ -97,8 +97,11 @@ void main() {
     log('your data');
     await waitFor(t, find.text('Your vault'), step: 'back to vault');
     await tapOn(t, find.byTooltip('Your data and export'));
-    await waitFor(t, find.text('Export everything'), step: 'your data screen');
-    expect(find.text('REMINDERS'), findsOneWidget);
+    await waitFor(t, find.text('STORAGE'), step: 'your data screen');
+    await t.scrollUntilVisible(find.text('REMINDERS'), 200, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.text('Export everything'), 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Export everything'), findsOneWidget);
 
     log('ALL STEPS PASSED');
   });

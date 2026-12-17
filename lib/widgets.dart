@@ -83,19 +83,19 @@ class CardBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final box = Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: border),
-      ),
-      child: child,
+    // A Material (not a coloured box) so list rows and switches inside can
+    // show their tap highlight.
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(20),
+      side: BorderSide(color: border),
     );
-    if (onTap == null) return box;
     return Material(
-      color: Colors.transparent,
-      child: InkWell(borderRadius: BorderRadius.circular(20), onTap: onTap, child: box),
+      color: color,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null
+          ? Padding(padding: padding, child: child)
+          : InkWell(onTap: onTap, child: Padding(padding: padding, child: child)),
     );
   }
 }

@@ -165,9 +165,9 @@ class _MonthGrid extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: isToday ? C.accent : Colors.transparent, width: 1.5),
             ),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text('$d', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: fg)),
-              const SizedBox(height: 3),
+            child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text('$d', style: TextStyle(fontSize: 14, height: 1.2, fontWeight: FontWeight.w500, color: fg)),
+              const SizedBox(height: 2),
               Container(
                   width: 5,
                   height: 5,
@@ -183,7 +183,7 @@ class _MonthGrid extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 6,
       crossAxisSpacing: 6,
-      childAspectRatio: 0.95,
+      childAspectRatio: 0.85,
       children: cells,
     );
   }

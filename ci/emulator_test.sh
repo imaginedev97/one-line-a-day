@@ -7,10 +7,34 @@ status=0
 
 shot() { adb exec-out screencap -p > "results/$1.png" 2>/dev/null || true; }
 
+# Tap the on-screen element whose label contains the given text.
+tap_text() {
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1
+  local xy
+  xy=$(python3 - "$1" <<'PY'
+import re, sys
+want = sys.argv[1].lower()
+xml = open("/tmp/ui.xml", encoding="utf-8", errors="ignore").read()
+for node in re.findall(r"<node [^>]*>", xml):
+    label = " ".join(re.findall(r'(?:text|content-desc)="([^"]*)"', node)).lower()
+    m = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+    if want in label and m:
+        x1, y1, x2, y2 = map(int, m.groups())
+        print((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+PY
+)
+  if [ -n "$xy" ]; then
+    echo "tap '$1' at $xy"; adb shell input tap $xy
+  else
+    echo "could not find '$1' on screen"; cp /tmp/ui.xml "results/ui-missing-$(echo "$1" | tr ' ' '-').xml" 2>/dev/null || true
+  fi
+}
+
 echo "== 1. Automated walkthrough (debug build, fake fingerprint) =="
 flutter test integration_test/app_test.dart -d emulator-5554 > results/walkthrough.txt 2>&1 || status=1
-shot 0-walkthrough-end
-tail -60 results/walkthrough.txt
+grep -E "STEP:|tests? passed|failed|TestFailure|timed out" results/walkthrough.txt | head -40
 
 echo "== 2. The real APK, as a user would open it =="
 adb uninstall "$PKG" > /dev/null 2>&1 || true
@@ -20,14 +44,14 @@ adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 sleep 1.2; shot 1-splash
 sleep 5;   shot 2-backup-choice
-# Tap "This phone only", then the bottom button
-adb shell input tap 540 1590; sleep 1; shot 3-phone-only-picked
-adb shell input tap 540 2180; sleep 4; shot 4-after-continue
-sleep 6; shot 5-later
+tap_text "This phone only"; sleep 1; shot 3-phone-only-picked
+tap_text "Continue without backup"; sleep 3; shot 4-lock-your-vault
+# The emulator has no fingerprint, so this should explain how to add one.
+sleep 3; shot 5-later
+
 adb logcat -d > results/logcat.txt
-grep -E "FATAL EXCEPTION|AndroidRuntime|E/flutter|Unhandled Exception" -A12 results/logcat.txt > results/errors.txt || true
-adb shell dumpsys window | grep -E "mCurrentFocus" > results/focus.txt || true
+grep -E "FATAL EXCEPTION|E/flutter|Unhandled Exception" -A15 results/logcat.txt > results/errors.txt || true
 adb shell wm size > results/screen-size.txt || true
 
-echo "== errors =="; head -80 results/errors.txt
+echo "== errors in the real APK =="; head -60 results/errors.txt || true
 exit $status
