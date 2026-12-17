@@ -21,8 +21,13 @@ class AppLockGuard {
 class Auth {
   static final _auth = LocalAuthentication();
 
+  /// Automated tests only (emulators have no fingerprint). Never set in the app.
+  static Future<bool> Function(String reason)? debugOverride;
+  static bool? debugBiometricsReady;
+
   /// True if the phone has a fingerprint (or face) enrolled.
   static Future<bool> biometricsReady() async {
+    if (debugBiometricsReady != null) return debugBiometricsReady!;
     try {
       if (!await _auth.isDeviceSupported()) return false;
       if (!await _auth.canCheckBiometrics) return false;
@@ -34,7 +39,9 @@ class Auth {
 
   /// Fingerprint only: no fallback to the phone's PIN, so someone who knows
   /// your phone PIN still can't open the vault.
-  static Future<bool> check(String reason) => AppLockGuard.run(() async {
+  static Future<bool> check(String reason) => debugOverride != null
+      ? debugOverride!(reason)
+      : AppLockGuard.run(() async {
         try {
           return await _auth.authenticate(
             localizedReason: reason,

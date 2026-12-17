@@ -20,6 +20,9 @@ class Reminders {
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
 
+  /// Automated tests only: skips the permission prompt they can't answer.
+  static bool disabled = false;
+
   static const _dailyBaseId = 1;
   static const _dailyCount = 30;
   static const _unlockBaseId = 1000;
@@ -57,7 +60,7 @@ class Reminders {
 
   /// Asks the user. Returns true if allowed (or nothing to ask).
   Future<bool> requestPermission() async {
-    if (!_ready) return false;
+    if (!_ready || disabled) return false;
     final android = await _plugin
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
         ?.requestNotificationsPermission();
@@ -85,7 +88,7 @@ class Reminders {
 
   /// Call on unlock and after sealing. Re-plans everything.
   Future<void> refresh(List<Entry> entries) async {
-    if (!_ready) return;
+    if (!_ready || disabled) return;
     try {
       for (var i = 0; i < _dailyCount; i++) {
         await _plugin.cancel(_dailyBaseId + i);
