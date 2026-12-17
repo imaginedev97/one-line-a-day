@@ -12,6 +12,7 @@ import 'crypto_service.dart';
 import 'drive_backup.dart';
 import 'reminders.dart';
 import 'settings.dart';
+import 'test_data.dart';
 import 'trusted_clock.dart';
 
 /// Everything about the user's memories: saving, sealing, opening, backup,
@@ -189,6 +190,30 @@ class VaultService {
   Future<void> cancelBreak(Entry e) async {
     e.breakRequestedAt = null;
     await _saveIndex();
+  }
+
+  // ---------- test data ----------
+
+  int get testEntryCount => _entries.where((e) => e.id.startsWith(TestData.idPrefix)).length;
+
+  /// Adds made-up memories (text only). Returns how many were added.
+  Future<int> addTestEntries() async {
+    final added = TestData.generate(_entries.map((e) => e.day).toSet());
+    _entries
+      ..addAll(added)
+      ..sort((a, b) => a.day.compareTo(b.day));
+    await _saveIndex();
+    Reminders.instance.refresh(_entries);
+    return added.length;
+  }
+
+  /// Removes only the made-up memories. Real ones are untouched.
+  Future<int> removeTestEntries() async {
+    final before = _entries.length;
+    _entries.removeWhere((e) => e.id.startsWith(TestData.idPrefix));
+    await _saveIndex();
+    Reminders.instance.refresh(_entries);
+    return before - _entries.length;
   }
 
   // ---------- stats ----------

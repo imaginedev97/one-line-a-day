@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../config.dart';
 import '../main.dart';
 import '../services/auth.dart';
 import '../services/drive_backup.dart';
@@ -73,6 +74,24 @@ class _DataScreenState extends State<DataScreen> {
     await _s.setReminderTime(t.hour, t.minute);
     await Reminders.instance.refresh(_vault.entries);
     if (mounted) setState(() {});
+  }
+
+  Future<void> _addTestData() async {
+    final n = await _vault.addTestEntries();
+    await _refresh();
+    if (mounted) {
+      setState(() {});
+      toast(context, 'Added $n test memories. Two of them unlock today.');
+    }
+  }
+
+  Future<void> _removeTestData() async {
+    final n = await _vault.removeTestEntries();
+    await _refresh();
+    if (mounted) {
+      setState(() {});
+      toast(context, 'Removed $n test memories. Your real ones are untouched.');
+    }
   }
 
   Future<void> _export() async {
@@ -252,6 +271,26 @@ class _DataScreenState extends State<DataScreen> {
           ]),
         ),
         const Text('Exports include sealed entries, after a fingerprint check.', style: small),
+        if (kShowTestTools) ...[
+          const Text('TESTING', style: label),
+          CardBox(
+            color: C.warmCard,
+            border: C.warmLine,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text(
+                  'Fill the vault with about 15 months of made-up lines, including two '
+                  'that unlock today. Test memories are text only.',
+                  style: TextStyle(fontSize: 13, color: C.soft, height: 1.45)),
+              const SizedBox(height: 12),
+              SecondaryButton('Add test memories', icon: Icons.science_outlined, onPressed: _addTestData),
+              if (_vault.testEntryCount > 0) ...[
+                const SizedBox(height: 10),
+                SecondaryButton('Remove ${_vault.testEntryCount} test memories',
+                    icon: Icons.delete_sweep_outlined, onPressed: _removeTestData),
+              ],
+            ]),
+          ),
+        ],
       ],
       bottom: [
         SecondaryButton('Delete my vault for good', color: const Color(0xFF8A4A4A), onPressed: _delete),

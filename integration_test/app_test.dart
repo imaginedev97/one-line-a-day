@@ -103,6 +103,24 @@ void main() {
         scrollable: find.byType(Scrollable).first);
     expect(find.text('Export everything'), findsOneWidget);
 
+    log('add test memories');
+    await t.scrollUntilVisible(find.text('Add test memories'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tapOn(t, find.text('Add test memories'));
+    await waitFor(t, find.textContaining('Remove '), step: 'test memories added');
+    expect(VaultService.instance.entries.length, greaterThan(300));
+
+    log('back to today: unlocked banner and reveal');
+    await tapOn(t, find.byTooltip('Back'));
+    await waitFor(t, find.text('Your vault'), step: 'vault after test data');
+    await tapOn(t, find.byTooltip('Back'));
+    await waitFor(t, find.text('A memory unlocked today'), step: 'unlocked banner on today');
+    await tapOn(t, find.text('A memory unlocked today'));
+    await waitFor(t, find.text('Your year in a line'), step: 'reveal screen');
+    await t.scrollUntilVisible(find.text('THIS DAY IN OTHER YEARS'), 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('THIS DAY IN OTHER YEARS'), findsOneWidget);
+
     log('ALL STEPS PASSED');
   });
 }
