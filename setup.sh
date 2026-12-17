@@ -14,6 +14,8 @@ fi
 echo "1/5 Creating the Android and iOS folders (your lib/ and pubspec.yaml are kept)…"
 flutter create --org "$ORG" --project-name one_line_a_day --platforms android,ios .
 
+rm -f test/widget_test.dart   # Flutter's sample test, not for this app
+
 echo "2/5 Getting packages…"
 flutter pub get
 
@@ -79,6 +81,10 @@ if "desugar_jdk_libs" not in s:
 open(p, "w").write(s)
 PY
 done
+
+# Older plugins compile Kotlin for Java 8 while the app uses Java 11+: allow it.
+grep -q "kotlin.jvm.target.validation.mode" android/gradle.properties 2>/dev/null || \
+  echo "kotlin.jvm.target.validation.mode=warning" >> android/gradle.properties
 
 echo "4/5 iPhone: fingerprint-change check, notifications, permission messages…"
 cp setup/ios/AppDelegate.swift ios/Runner/AppDelegate.swift

@@ -1,5 +1,4 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -10,7 +9,9 @@ import 'settings.dart';
 /// never includes what the user wrote.
 ///
 /// * Evening reminder: "One line for today?" at the chosen time, skipped
-///   once today is sealed.
+///   once today is sealed. Planned as single alerts for the next 30 days
+///   (renewed every time the app opens), so clock changes like summer time
+///   are always right.
 /// * Unlock alerts: 9:00 on the day a memory opens.
 class Reminders {
   Reminders._();
@@ -19,9 +20,10 @@ class Reminders {
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
 
-  static const _dailyId = 1;
+  static const _dailyBaseId = 1;
+  static const _dailyCount = 30;
   static const _unlockBaseId = 1000;
-  static const _maxUnlockAlerts = 40; // iOS allows 64 pending in total
+  static const _maxUnlockAlerts = 30; // iOS allows 64 pending in total
 
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -37,12 +39,8 @@ class Reminders {
   Future<void> init() async {
     try {
       tzdata.initializeTimeZones();
-      try {
-        final name = await FlutterTimezone.getLocalTimezone();
-        tz.setLocalLocation(tz.getLocation(name));
-      } catch (_) {
-        tz.setLocalLocation(tz.getLocation('Europe/London'));
-      }
+      // Times are worked out from the phone's own clock and passed as exact
+      // moments (UTC), so no time-zone lookup is needed.
       await _plugin.initialize(const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         iOS: DarwinInitializationSettings(
@@ -69,11 +67,11 @@ class Reminders {
     return (android ?? true) && (ios ?? true);
   }
 
+  /// The given local wall-clock time on [day], as an exact moment.
   tz.TZDateTime _at(DateTime day, int hour, int minute) =>
-      tz.TZDateTime(tz.local, day.year, day.month, day.day, hour, minute);
+      tz.TZDateTime.from(DateTime(day.year, day.month, day.day, hour, minute), tz.UTC);
 
-  Future<void> _schedule(int id, String title, String body, tz.TZDateTime when,
-      {DateTimeComponents? repeat}) {
+  Future<void> _schedule(int id, String title, String body, tz.TZDateTime when) {
     return _plugin.zonedSchedule(
       id,
       title,
@@ -82,7 +80,6 @@ class Reminders {
       _details,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
-      matchDateTimeComponents: repeat,
     );
   }
 
@@ -90,21 +87,28 @@ class Reminders {
   Future<void> refresh(List<Entry> entries) async {
     if (!_ready) return;
     try {
-      await _plugin.cancel(_dailyId);
+      for (var i = 0; i < _dailyCount; i++) {
+        await _plugin.cancel(_dailyBaseId + i);
+      }
       for (var i = 0; i < _maxUnlockAlerts; i++) {
         await _plugin.cancel(_unlockBaseId + i);
       }
       final s = Settings.instance;
       if (!s.remindersOn) return;
 
-      // Evening reminder, starting tomorrow if today is already sealed.
-      final now = tz.TZDateTime.now(tz.local);
-      final sealedToday = entries.any((e) => e.day == dayKey(DateTime.now()));
-      var next = _at(now, s.reminderHour, s.reminderMinute);
-      if (sealedToday || !next.isAfter(now)) next = next.add(const Duration(days: 1));
-      await _schedule(_dailyId, 'One line for today?', 'Takes 30 seconds. Seal it before midnight.',
-          next,
-          repeat: DateTimeComponents.time);
+      // Evening reminders for the next 30 days, skipping today if sealed.
+      final now = tz.TZDateTime.now(tz.UTC);
+      final today = DateTime.now();
+      final sealedToday = entries.any((e) => e.day == dayKey(today));
+      var id = _dailyBaseId;
+      for (var d = 0; d < _dailyCount && id < _dailyBaseId + _dailyCount; d++) {
+        if (d == 0 && sealedToday) continue;
+        final when = _at(DateTime(today.year, today.month, today.day + d), s.reminderHour,
+            s.reminderMinute);
+        if (!when.isAfter(now)) continue;
+        await _schedule(id++, 'One line for today?', 'Takes 30 seconds. Seal it before midnight.',
+            when);
+      }
 
       // Unlock alerts for the next memories to open (one per day).
       final days = entries
