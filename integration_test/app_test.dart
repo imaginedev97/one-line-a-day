@@ -111,9 +111,14 @@ void main() {
     expect(VaultService.instance.entries.length, greaterThan(300));
 
     log('back to today: unlocked banner and reveal');
-    await tapOn(t, find.byTooltip('Back'));
+    // Like pressing Android's back button (the top bar has scrolled away).
+    Future<void> back() async {
+      t.state<NavigatorState>(find.byType(Navigator).first).maybePop();
+      await t.pump(const Duration(milliseconds: 600));
+    }
+    await back();
     await waitFor(t, find.text('Your vault'), step: 'vault after test data');
-    await tapOn(t, find.byTooltip('Back'));
+    await back();
     await waitFor(t, find.text('A memory unlocked today'), step: 'unlocked banner on today');
     await tapOn(t, find.text('A memory unlocked today'));
     await waitFor(t, find.text('Your year in a line'), step: 'reveal screen');
