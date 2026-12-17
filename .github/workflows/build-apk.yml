@@ -26,6 +26,13 @@ jobs:
       - name: Create Android folders and apply settings
         run: bash setup.sh
 
+      - name: Install Android NDK (retries if the download is corrupted)
+        run: |
+          for i in 1 2 3; do
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" > /dev/null && break
+            echo "NDK download failed, retrying ($i)…"; sleep 15
+          done
+
       - name: Build APK
         run: flutter build apk --release
 
