@@ -22,7 +22,7 @@ dependencies:
   share_plus: ^10.1.0
 
   # Capture and playback
-  record: ^5.1.2
+  record: ^6.0.0
   audioplayers: ^6.1.0
   image_picker: ^1.1.2
   video_player: ^2.9.1
