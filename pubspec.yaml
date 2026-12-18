@@ -11,47 +11,47 @@ dependencies:
     sdk: flutter
 
   # Security
-  local_auth: ^2.3.0
-  flutter_secure_storage: ^9.2.2
+  local_auth: ^3.0.4
+  flutter_secure_storage: ^11.2.0
   cryptography: ^2.7.0
 
   # Storage and files
   path_provider: ^2.1.4
   shared_preferences: ^2.3.2
-  archive: ^3.6.1
-  share_plus: ^10.1.0
+  archive: ^4.0.7
+  share_plus: ^13.3.1
 
   # Capture and playback
-  record: ^6.0.0
+  record: ^7.2.0
   audioplayers: ^6.1.0
   image_picker: ^1.1.2
   video_player: ^2.9.1
 
   # Google Drive backup
-  google_sign_in: ^6.2.2
-  extension_google_sign_in_as_googleapis_auth: ^2.0.12
-  googleapis: ^13.2.0
+  google_sign_in: ^7.2.0
+  extension_google_sign_in_as_googleapis_auth: ^3.0.0
+  googleapis: ^19.0.0
   http: ^1.2.2
-  connectivity_plus: ^6.0.5
+  connectivity_plus: ^7.3.2
 
   # Reminders
-  flutter_local_notifications: ^17.2.4
-  timezone: ^0.9.4
+  flutter_local_notifications: ^23.2.0
+  timezone: ^0.11.2
 
   # Optional rewarded ads (loaded only when the user taps "Watch an ad")
   google_mobile_ads: ^9.3.0
 
   # Year in review book
-  pdf: ^3.11.1
+  pdf: ^3.13.1
 
-  intl: ^0.19.0
+  intl: ^0.20.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   integration_test:
     sdk: flutter
-  flutter_lints: ^4.0.0
+  flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
 
 # App icon: run `dart run flutter_launcher_icons` (setup.sh does it)
@@ -62,7 +62,7 @@ flutter_launcher_icons:
   adaptive_icon_background: "#12141C"
   adaptive_icon_foreground: "assets/icon/icon_foreground.png"
   remove_alpha_ios: true
-  min_sdk_android: 23
+  min_sdk_android: 24
 
 flutter:
   uses-material-design: true

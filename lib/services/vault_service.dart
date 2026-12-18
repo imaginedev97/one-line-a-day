@@ -450,7 +450,7 @@ class VaultService {
     final txt = utf8.encode(text.toString());
     archive.addFile(ArchiveFile('all-lines.txt', txt.length, txt));
 
-    final zip = ZipEncoder().encode(archive)!;
+    final zip = ZipEncoder().encodeBytes(archive);
     final dir = await getTemporaryDirectory();
     final out = File('${dir.path}/one-line-a-day-export-${dayKey(DateTime.now())}.zip');
     await out.writeAsBytes(zip, flush: true);

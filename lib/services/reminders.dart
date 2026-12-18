@@ -47,7 +47,7 @@ class Reminders {
       tzdata.initializeTimeZones();
       // Times are worked out from the phone's own clock and passed as exact
       // moments (UTC), so no time-zone lookup is needed.
-      await _plugin.initialize(const InitializationSettings(
+      await _plugin.initialize(settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
@@ -79,13 +79,12 @@ class Reminders {
 
   Future<void> _schedule(int id, String title, String body, tz.TZDateTime when) {
     return _plugin.zonedSchedule(
-      id,
-      title,
-      body,
-      when,
-      _details,
+      id: id,
+      title: title,
+      body: body,
+      scheduledDate: when,
+      notificationDetails: _details,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
     );
   }
 
@@ -95,7 +94,7 @@ class Reminders {
     try {
       for (final base in [_dailyBaseId, _unlockBaseId, _dayBeforeBaseId]) {
         for (var i = 0; i < _perKind; i++) {
-          await _plugin.cancel(base + i);
+          await _plugin.cancel(id: base + i);
         }
       }
       final s = Settings.instance;

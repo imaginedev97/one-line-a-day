@@ -185,7 +185,7 @@ class _Switch extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         title: Text(text, style: const TextStyle(fontSize: 15)),
         value: value,
-        activeColor: C.onAccent,
+        activeThumbColor: C.onAccent,
         activeTrackColor: C.accent,
         onChanged: onChanged,
       );

@@ -13,3 +13,9 @@ const String kRewardedAdUnitIos = 'ca-app-pub-3940256099942544/1712485313';
 
 /// Extra plays of today's game, each unlocked by watching a short video.
 const int kGameAdReplaysPerDay = 1;
+
+/// Google sign-in (Android) needs the *Web* OAuth client ID from your Google
+/// Cloud project: Credentials › OAuth client ID › Web application. Paste it
+/// in place of the empty defaultValue below, e.g.
+/// defaultValue: '1234-abc.apps.googleusercontent.com'. See docs/google-drive-setup.md.
+const String kGoogleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID', defaultValue: '');

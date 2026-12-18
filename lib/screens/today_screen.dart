@@ -573,7 +573,7 @@ class _RemindSwitch extends StatelessWidget {
         subtitle: Text(value ? 'At $time. It won\'t show what you wrote.' : 'It will open quietly',
             style: small),
         value: value,
-        activeColor: C.onAccent,
+        activeThumbColor: C.onAccent,
         activeTrackColor: C.accent,
         onChanged: onChanged,
       ),

@@ -143,8 +143,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _exporting = true);
     try {
       final zip = await _vault.exportZip();
-      await AppLockGuard.run(() => Share.shareXFiles([XFile(zip.path)],
-          subject: 'One Line a Day export', text: 'My One Line a Day memories'));
+      await AppLockGuard.run(() => SharePlus.instance.share(ShareParams(
+          files: [XFile(zip.path)], subject: 'One Line a Day export', text: 'My One Line a Day memories')));
       zip.delete().ignore();
     } catch (e) {
       if (mounted) toast(context, 'Export failed: $e');
@@ -164,8 +164,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _makingBook = true);
     try {
       final pdf = await YearBook.build();
-      await AppLockGuard.run(() => Share.shareXFiles([XFile(pdf.path)],
-          subject: 'One Line a Day: Year in review'));
+      await AppLockGuard.run(() => SharePlus.instance
+          .share(ShareParams(files: [XFile(pdf.path)], subject: 'One Line a Day: Year in review')));
       pdf.delete().ignore();
     } catch (e) {
       if (mounted) toast(context, "Couldn't make the book: $e");
@@ -244,7 +244,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: Text(title),
         subtitle: subtitle == null ? null : Text(subtitle, style: small),
         value: value,
-        activeColor: C.onAccent,
+        activeThumbColor: C.onAccent,
         activeTrackColor: C.accent,
         onChanged: onChanged,
       );

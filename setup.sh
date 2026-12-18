@@ -95,7 +95,7 @@ PY
 
 for G in android/app/build.gradle.kts android/app/build.gradle; do
   [ -f "$G" ] || continue
-  sed -i.bak 's/minSdk = flutter.minSdkVersion/minSdk = 23/; s/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' "$G" && rm -f "$G.bak"
+  sed -i.bak 's/minSdk = flutter.minSdkVersion/minSdk = 24/; s/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/' "$G" && rm -f "$G.bak"
   # Sign every build with the fixed test key in ci/ (stable SHA-1 for Google sign-in)
   if [ -f ci/test-debug.keystore ]; then
   python3 - "$G" <<'PY'

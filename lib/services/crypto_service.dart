@@ -24,7 +24,7 @@ class CryptoService {
   static const _keyName = 'vault_master_key_v1';
 
   final _storage = const FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    aOptions: AndroidOptions(),
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
   );
   final _aes = AesGcm.with256bits();

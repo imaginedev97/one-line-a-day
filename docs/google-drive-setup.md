@@ -20,8 +20,17 @@ so Google always recognises the app. Register that key once in Google Cloud:
 4. **Credentials → Create credentials → OAuth client ID**:
    - Application type: **Android**
    - Package name and SHA-1: from the table above
-5. Done. No file to download, nothing to add to the app. Install the latest APK and
-   tap **Settings › Backup drives › Link**.
+5. **Credentials → Create credentials → OAuth client ID** again:
+   - Application type: **Web application**, name it "One Line a Day web" (no URLs needed)
+   - Copy its **Client ID** (ends in `.apps.googleusercontent.com`)
+6. Put that Web client ID into the app: in GitHub, open `lib/config.dart`, click
+   the pencil (edit), and change the last line's `defaultValue: ''` to
+   `defaultValue: 'YOUR-ID.apps.googleusercontent.com'`. Commit. GitHub builds a
+   new APK by itself. (Or send the ID to Claude to do it.)
+7. Install the new APK and tap **Settings › Backup drives › Link**.
+
+Why two client IDs? Google's current Android sign-in checks the app with the
+Android ID (package + SHA-1) and issues the sign-in for the Web ID. Both are free.
 
 ## Important
 

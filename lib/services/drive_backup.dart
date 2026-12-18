@@ -4,6 +4,8 @@ import 'package:extension_google_sign_in_as_googleapis_auth/extension_google_sig
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:googleapis/drive/v3.dart' as drive;
 
+import '../config.dart';
+
 /// Backs up the already-encrypted vault files to the user's own Google Drive.
 ///
 /// Uses Drive's hidden "app data" folder: the files don't clutter the user's
@@ -13,25 +15,42 @@ class DriveBackup {
   DriveBackup._();
   static final DriveBackup instance = DriveBackup._();
 
-  final GoogleSignIn _signIn = GoogleSignIn(scopes: [drive.DriveApi.driveAppdataScope]);
+  static const _scopes = [drive.DriveApi.driveAppdataScope];
+  final GoogleSignIn _signIn = GoogleSignIn.instance;
+  GoogleSignInAccount? _user;
+  Future<void>? _init;
 
-  String? get accountEmail => _signIn.currentUser?.email;
+  /// google_sign_in 7 must be initialised once before anything else.
+  Future<void> _ready() => _init ??= _signIn.initialize(
+        serverClientId: kGoogleWebClientId.isEmpty ? null : kGoogleWebClientId,
+      );
 
-  /// Shows Google's sign-in. Returns true if the user connected.
+  String? get accountEmail => _user?.email;
+
+  /// Shows Google's sign-in and asks for access to the app's hidden Drive
+  /// folder. Must be called from a button tap. Returns true if connected.
   Future<bool> connect() async {
     try {
-      final account = await _signIn.signIn();
-      return account != null;
+      await _ready();
+      _user = await _signIn.authenticate(scopeHint: _scopes);
+      await _user!.authorizationClient.authorizeScopes(_scopes);
+      return true;
     } catch (_) {
       return false;
     }
   }
 
+  /// Signs in quietly if the user did before. Never shows any UI.
+  Future<GoogleSignInAccount?> _quiet() async {
+    await _ready();
+    _user ??= await (_signIn.attemptLightweightAuthentication() ?? Future.value(null));
+    return _user;
+  }
+
   /// The linked Google account's email, or null if none (checks quietly).
   Future<String?> linkedEmail() async {
     try {
-      final a = _signIn.currentUser ?? await _signIn.signInSilently();
-      return a?.email;
+      return (await _quiet())?.email;
     } catch (_) {
       return null;
     }
@@ -39,16 +58,22 @@ class DriveBackup {
 
   Future<void> disconnect() async {
     try {
+      await _ready();
       await _signIn.disconnect();
     } catch (_) {}
+    _user = null;
   }
 
   Future<drive.DriveApi?> _api() async {
-    final account = _signIn.currentUser ?? await _signIn.signInSilently();
-    if (account == null) return null;
-    final client = await _signIn.authenticatedClient();
-    if (client == null) return null;
-    return drive.DriveApi(client);
+    try {
+      final account = await _quiet();
+      if (account == null) return null;
+      final auth = await account.authorizationClient.authorizationForScopes(_scopes);
+      if (auth == null) return null; // needs the user to link again from Settings
+      return drive.DriveApi(auth.authClient(scopes: _scopes));
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Drive file names are flat, so "media/abc.bin" becomes "media__abc.bin".
