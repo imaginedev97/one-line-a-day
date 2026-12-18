@@ -13,6 +13,7 @@ import 'package:one_line_a_day/main.dart' as app;
 import 'package:one_line_a_day/models/entry.dart';
 import 'package:one_line_a_day/services/auth.dart';
 import 'package:one_line_a_day/services/reminders.dart';
+import 'package:one_line_a_day/services/settings.dart';
 import 'package:one_line_a_day/services/vault_service.dart';
 import 'package:one_line_a_day/services/year_book.dart';
 
@@ -44,6 +45,20 @@ Future<void> tapOn(WidgetTester t, Finder f) async {
 
 void log(String s) => debugPrint('STEP: $s');
 
+/// Asks ci/emulator_test.sh to take a store screenshot now (it watches the log).
+Future<void> shot(WidgetTester t, String name, {int settleMs = 1500}) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  final end = DateTime.now().add(Duration(milliseconds: settleMs));
+  while (DateTime.now().isBefore(end)) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+  debugPrint('SHOT:$name');
+  final done = DateTime.now().add(const Duration(milliseconds: 2500));
+  while (DateTime.now().isBefore(done)) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -54,9 +69,11 @@ void main() {
     Reminders.disabled = true;
 
     await app.main();
+    Settings.instance.blockScreenshots = false; // so the store screenshots can be taken
 
     log('onboarding');
     await waitFor(t, find.text('Personal media.\nNot social media.'), step: 'onboarding');
+    await shot(t, '1-onboarding');
     await tapOn(t, find.text('Next'));
     await waitFor(t, find.text('Sealed for a year'), step: 'onboarding 2');
     await tapOn(t, find.text('Next'));
@@ -78,16 +95,18 @@ void main() {
     await waitFor(t, find.text('How was today, in one line?'), step: 'today screen');
     expect(find.textContaining('Remind me on'), findsOneWidget);
     expect(find.text('Play'), findsNothing, reason: 'game card comes after sealing');
-    await t.enterText(find.byType(TextField).first, 'Testing the app on an emulator.');
+    await t.enterText(find.byType(TextField).first, 'Long walk by the river after work. Felt lighter.');
     await t.pump(const Duration(milliseconds: 300));
+    await shot(t, '2-write', settleMs: 800);
     await tapOn(t, find.textContaining('Seal until'));
     await waitFor(t, find.text('Seal today?'), step: 'seal dialog');
     await tapOn(t, find.text('Seal it'));
     await waitFor(t, find.text('Sealed'), step: 'seal animation');
+    debugPrint('SHOT:3-sealed'); // during the animation, no waiting
     await waitGone(t, find.text('Sealed'), timeout: const Duration(seconds: 8));
     await waitFor(t, find.text("Today's line is sealed"), step: 'sealed card');
     expect(VaultService.instance.entries.length, 1);
-    expect(VaultService.instance.entries.first.text, 'Testing the app on an emulator.');
+    expect(VaultService.instance.entries.first.text, 'Long walk by the river after work. Felt lighter.');
     expect(VaultService.instance.entries.first.remind, isTrue);
 
     log("today's game after sealing: finish round 1, miss in round 2");
@@ -99,6 +118,7 @@ void main() {
     Finder tile(int i) =>
         find.descendant(of: find.byType(GridView), matching: find.byType(InkWell)).at(i);
     await waitFor(t, find.textContaining('Your turn'), step: 'round 1 input');
+    await shot(t, '4-game', settleMs: 200);
     for (var i = 0; i < MemoryGame.startLength; i++) {
       await t.tap(tile(seq[i]));
       await t.pump(const Duration(milliseconds: 300));
@@ -165,6 +185,7 @@ void main() {
     await waitFor(t, find.text('A memory unlocked today'), step: 'unlocked banner on today');
     await tapOn(t, find.text('A memory unlocked today'));
     await waitFor(t, find.text('Your year in a line'), step: 'reveal screen');
+    await shot(t, '5-reveal', settleMs: 2600);
     await t.scrollUntilVisible(find.text('THIS DAY IN OTHER YEARS'), 200,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('THIS DAY IN OTHER YEARS'), findsOneWidget);
@@ -177,6 +198,17 @@ void main() {
     log('book: $opened memories, ${size ~/ 1024} KB');
     expect(size, greaterThan(5000));
     expect(String.fromCharCodes((await pdf.readAsBytes()).take(5)), '%PDF-');
+
+    log('store shots: vault and settings with test memories');
+    t.state<NavigatorState>(find.byType(Navigator).first).maybePop();
+    await t.pump(const Duration(milliseconds: 600));
+    await waitFor(t, find.byTooltip('Your vault'), step: 'today again');
+    await tapOn(t, find.byTooltip('Your vault'));
+    await waitFor(t, find.text('Your vault'), step: 'vault for shot');
+    await shot(t, '6-vault');
+    await tapOn(t, find.byTooltip('Settings'));
+    await waitFor(t, find.text('BACKUP DRIVES'), step: 'settings for shot');
+    await shot(t, '7-settings');
 
     log('ALL STEPS PASSED');
   });
