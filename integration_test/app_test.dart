@@ -94,6 +94,7 @@ void main() {
     await tapOn(t, find.text('Seal my score'));
     await waitFor(t, find.textContaining("Today's game: you remembered 3 tiles"),
         step: 'score card on today');
+    expect(find.textContaining('Play again: watch a short video'), findsOneWidget);
     await t.scrollUntilVisible(find.byType(TextField).first, -200,
         scrollable: find.byType(Scrollable).first);
     await t.enterText(find.byType(TextField).first, 'Testing the app on an emulator.');

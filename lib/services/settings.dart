@@ -57,6 +57,10 @@ class Settings {
   String? get gameLog => _p.getString('game_log');
   set gameLog(String? v) => v == null ? _p.remove('game_log') : _p.setString('game_log', v);
 
+  /// Extra game plays unlocked by video today: "yyyy-MM-dd:count".
+  String? get gameAdLog => _p.getString('game_ad_log');
+  set gameAdLog(String? v) => v == null ? _p.remove('game_ad_log') : _p.setString('game_ad_log', v);
+
   /// Ad unlocks used per day: "yyyy-MM-dd:count".
   String? get adUnlockLog => _p.getString('ad_unlock_log');
   set adUnlockLog(String? v) =>

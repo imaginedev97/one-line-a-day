@@ -15,8 +15,10 @@ import '../widgets.dart';
 class GameScreen extends StatefulWidget {
   final String day;
   final int? previousScore;
-  final bool replay;
-  const GameScreen({super.key, required this.day, this.previousScore, this.replay = false});
+  final bool replay; // an old day's game from a reveal: nothing is saved
+  final bool bonus; // today's extra go, unlocked by a video
+  const GameScreen(
+      {super.key, required this.day, this.previousScore, this.replay = false, this.bonus = false});
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -106,8 +108,10 @@ class _GameScreenState extends State<GameScreen> {
         title: const Text('Stop playing?'),
         content: Text(widget.replay
             ? 'This replay won\'t be saved.'
-            : 'Your score so far (${MemoryGame.describe(_best)}) will be sealed with today\'s line. '
-                'There\'s one go per day.'),
+            : widget.bonus
+                ? 'Your best score today stays sealed. This go counts only if it beats it.'
+                : 'Your score so far (${MemoryGame.describe(_best)}) will be sealed with today\'s line. '
+                    'There\'s one go per day.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep playing')),
           TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Stop')),
@@ -143,11 +147,23 @@ class _GameScreenState extends State<GameScreen> {
           TopBar(widget.replay ? 'Replay: $dateLabel' : "Today's game", backIcon: Icons.close),
           Text('Memory tiles', style: heading(28)),
           if (_phase == _Phase.intro) ...[
-            const Text(
-                'Watch the tiles light up, then tap them in the same order. Each round adds one '
-                'more tile. One go per day: your score is sealed with today\'s line.',
+            Text(
+                widget.bonus
+                    ? 'Your extra go for today. If you beat your earlier score, the new best is '
+                        'sealed with today\'s line.'
+                    : 'Watch the tiles light up, then tap them in the same order. Each round adds one '
+                        'more tile. One go per day: your score is sealed with today\'s line.',
                 style: body),
-            if (widget.previousScore != null)
+            if (widget.previousScore != null && widget.bonus)
+              CardBox(
+                color: C.warmCard,
+                border: C.warmLine,
+                child: Text(
+                    'Earlier today you remembered ${MemoryGame.describe(widget.previousScore!)}. '
+                    'Can you beat it?',
+                    style: const TextStyle(color: C.soft, height: 1.45)),
+              )
+            else if (widget.previousScore != null)
               CardBox(
                 color: C.warmCard,
                 border: C.warmLine,
@@ -223,6 +239,10 @@ class _GameScreenState extends State<GameScreen> {
     String line;
     if (prev == null) {
       line = 'You remembered ${MemoryGame.describe(_best)}.';
+    } else if (widget.bonus) {
+      line = _best > prev
+          ? 'New best: ${MemoryGame.describe(_best)}! It replaces ${MemoryGame.describe(prev)}.'
+          : 'You remembered ${MemoryGame.describe(_best)}. Your best today stays ${MemoryGame.describe(prev)}.';
     } else if (_best > prev) {
       line = 'You remembered ${MemoryGame.describe(_best)}. That beats ${MemoryGame.describe(prev)} on that day!';
     } else if (_best == prev) {

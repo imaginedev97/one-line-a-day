@@ -11,6 +11,7 @@ import 'package:record/record.dart';
 import '../main.dart';
 import '../game/memory_game.dart';
 import '../models/entry.dart';
+import '../services/ads.dart';
 import '../services/auth.dart';
 import '../services/settings.dart';
 import '../services/vault_service.dart';
@@ -155,6 +156,30 @@ class _TodayScreenState extends State<TodayScreen> {
     if (mounted) setState(() {});
   }
 
+  bool _loadingAd = false;
+
+  /// Extra go: watch a video first (once a day).
+  Future<void> _playAgain() async {
+    setState(() => _loadingAd = true);
+    final outcome = await Ads.watch();
+    if (mounted) setState(() => _loadingAd = false);
+    if (!mounted) return;
+    if (outcome == AdOutcome.closedEarly) {
+      toast(context, 'The video was closed early, so no extra go this time.');
+      return;
+    }
+    if (outcome == AdOutcome.unavailable) {
+      toast(context, 'No video available right now. Try again later.');
+      return;
+    }
+    _vault.useGameReplay();
+    final best = _vault.todayGame;
+    final score = await push<int>(
+        context, GameScreen(day: dayKey(DateTime.now()), previousScore: best, bonus: true));
+    if (score != null) await _vault.recordGameReplay(score);
+    if (mounted) setState(() {});
+  }
+
   // ---------- seal ----------
 
   bool get _canSeal =>
@@ -230,6 +255,8 @@ class _TodayScreenState extends State<TodayScreen> {
           sealed: sealed != null,
           onPlay: _playGame,
           onSkip: () => setState(_vault.skipTodayGame),
+          onPlayAgain: _vault.gameReplayLeftToday ? _playAgain : null,
+          loadingAd: _loadingAd,
         ),
       ],
       bottom: sealed != null
@@ -343,24 +370,47 @@ class _GameCard extends StatelessWidget {
   final bool sealed;
   final VoidCallback onPlay;
   final VoidCallback onSkip;
-  const _GameCard(
-      {required this.state, required this.sealed, required this.onPlay, required this.onSkip});
+  final VoidCallback? onPlayAgain; // null when today's extra go is used
+  final bool loadingAd;
+  const _GameCard({
+    required this.state,
+    required this.sealed,
+    required this.onPlay,
+    required this.onSkip,
+    required this.onPlayAgain,
+    required this.loadingAd,
+  });
 
   @override
   Widget build(BuildContext context) {
     final s = state;
     if (s != null && s >= 0) {
       return CardBox(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        child: Row(children: [
-          const Icon(Icons.grid_view_rounded, color: C.accent),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              "Today's game: you remembered ${MemoryGame.describe(s)}. "
-              '${sealed ? 'Sealed with today\'s line.' : 'It will be sealed with your line.'}',
-              style: const TextStyle(color: C.soft, height: 1.4),
+        padding: const EdgeInsets.fromLTRB(18, 14, 10, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.grid_view_rounded, color: C.accent),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                "Today's game: you remembered ${MemoryGame.describe(s)}. "
+                '${sealed ? 'Sealed with today\'s line.' : 'It will be sealed with your line.'}',
+                style: const TextStyle(color: C.soft, height: 1.4),
+              ),
             ),
+          ]),
+          Align(
+            alignment: Alignment.centerRight,
+            child: onPlayAgain == null
+                ? const Padding(
+                    padding: EdgeInsets.fromLTRB(0, 10, 8, 6),
+                    child: Text('One more go tomorrow', style: small),
+                  )
+                : TextButton.icon(
+                    onPressed: loadingAd ? null : onPlayAgain,
+                    icon: const Icon(Icons.play_circle_outline),
+                    label: Text(loadingAd ? 'Loading video…' : 'Play again: watch a short video'),
+                  ),
           ),
         ]),
       );

@@ -220,6 +220,31 @@ class VaultService {
     }
   }
 
+  int get _gameReplaysToday {
+    final log = _settings.gameAdLog;
+    final today = dayKey(DateTime.now());
+    if (log == null || !log.startsWith('$today:')) return 0;
+    return int.tryParse(log.split(':').last) ?? 0;
+  }
+
+  bool get gameReplayLeftToday => _gameReplaysToday < kGameAdReplaysPerDay;
+
+  /// Call when a video was watched for an extra go (before playing it).
+  void useGameReplay() =>
+      _settings.gameAdLog = '${dayKey(DateTime.now())}:${_gameReplaysToday + 1}';
+
+  /// After an extra go: keeps the day's best score, on today's line too.
+  Future<void> recordGameReplay(int score) async {
+    final current = todayGame ?? -1;
+    if (score <= current) return;
+    _settings.gameLog = '${dayKey(DateTime.now())}:$score';
+    final e = today;
+    if (e != null) {
+      e.gameScore = score;
+      await _saveIndex();
+    }
+  }
+
   // ---------- watch an ad to open now ----------
 
   /// Memories old enough for an ad opening (and not already open).
