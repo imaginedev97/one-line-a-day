@@ -27,6 +27,16 @@ class DriveBackup {
     }
   }
 
+  /// The linked Google account's email, or null if none (checks quietly).
+  Future<String?> linkedEmail() async {
+    try {
+      final a = _signIn.currentUser ?? await _signIn.signInSilently();
+      return a?.email;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> disconnect() async {
     try {
       await _signIn.disconnect();

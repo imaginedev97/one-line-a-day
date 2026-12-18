@@ -4,7 +4,10 @@
 #   bash setup.sh
 set -euo pipefail
 
-ORG="${ORG:-com.example}"   # change to your own reverse domain, e.g. ORG=uk.yourname bash setup.sh
+ORG="${ORG:-com.example}"
+# Google's TEST AdMob app IDs. Replace with your own before release.
+ADMOB_ANDROID="${ADMOB_ANDROID:-ca-app-pub-3940256099942544~3347511713}"
+ADMOB_IOS="${ADMOB_IOS:-ca-app-pub-3940256099942544~1458002511}"   # change to your own reverse domain, e.g. ORG=uk.yourname bash setup.sh
 
 if ! command -v flutter >/dev/null; then
   echo "Flutter isn't installed. See https://docs.flutter.dev/get-started/install" >&2
@@ -27,9 +30,10 @@ if [ -n "$MA" ]; then
 fi
 
 MANIFEST=android/app/src/main/AndroidManifest.xml
-python3 - "$MANIFEST" <<'PY'
+python3 - "$MANIFEST" "$ADMOB_ANDROID" <<'PY'
 import sys
 p = sys.argv[1]
+admob = sys.argv[2]
 s = open(p).read()
 perms = [
     "android.permission.INTERNET",
@@ -47,6 +51,10 @@ if add:
 # Don't let Android's own cloud backup copy the vault or keys
 if 'android:allowBackup' not in s:
     s = s.replace("<application", '<application android:allowBackup="false" android:fullBackupContent="false"', 1)
+# AdMob app ID (the ad SDK crashes at start without it)
+if "com.google.android.gms.ads.APPLICATION_ID" not in s:
+    i = s.rindex("</application>")
+    s = s[:i] + f'        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="{admob}"/>\n    ' + s[i:]
 # Receivers so scheduled reminders survive a restart
 if "ScheduledNotificationReceiver" not in s:
     receivers = """        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
@@ -95,6 +103,7 @@ if [ -x /usr/libexec/PlistBuddy ]; then
   add_key NSMicrophoneUsageDescription "Record a short voice note for today."
   add_key NSCameraUsageDescription "Take a photo or short video for today."
   add_key NSPhotoLibraryUsageDescription "Choose a photo for today."
+  add_key GADApplicationIdentifier "$ADMOB_IOS"
 else
   echo "   (Not on a Mac: add the four keys from README section 'iPhone setup' to $PLIST by hand later.)"
 fi

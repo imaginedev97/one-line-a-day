@@ -10,7 +10,7 @@ import '../widgets.dart';
 import 'phrase_screen.dart';
 import 'secure_setup_screen.dart';
 
-/// Step 1 of setup, and also "Change where backups go" from Your data.
+/// Step 1 of setup, and also "Change where backups go" from Settings.
 class BackupChoiceScreen extends StatefulWidget {
   final bool fromSettings;
   const BackupChoiceScreen({super.key, this.fromSettings = false});

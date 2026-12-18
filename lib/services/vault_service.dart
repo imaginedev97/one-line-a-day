@@ -7,6 +7,7 @@ import 'package:archive/archive.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../config.dart';
 import '../models/entry.dart';
 import 'crypto_service.dart';
 import 'drive_backup.dart';
@@ -115,6 +116,7 @@ class VaultService {
     File? audio,
     File? photo,
     File? video,
+    bool remind = true,
   }) async {
     final now = DateTime.now();
     final day = dayKey(now);
@@ -140,6 +142,7 @@ class VaultService {
       audioFile: await store(audio, 'audio'),
       photoFile: await store(photo, 'photo'),
       videoFile: await store(video, 'video'),
+      remind: remind,
     );
     _entries.add(entry);
     _entries.sort((a, b) => a.day.compareTo(b.day));
@@ -190,6 +193,31 @@ class VaultService {
   Future<void> cancelBreak(Entry e) async {
     e.breakRequestedAt = null;
     await _saveIndex();
+  }
+
+  // ---------- watch an ad to open now ----------
+
+  /// Memories old enough for an ad opening (and not already open).
+  bool adEligible(Entry e) =>
+      e.isOpenAt(TrustedClock.instance.now) != true &&
+      DateTime.now().difference(e.createdAt).inDays >= kAdUnlockMinAgeDays;
+
+  int get _adUnlocksToday {
+    final log = _settings.adUnlockLog;
+    final today = dayKey(DateTime.now());
+    if (log == null || !log.startsWith('$today:')) return 0;
+    return int.tryParse(log.split(':').last) ?? 0;
+  }
+
+  bool get adUnlockLeftToday => _adUnlocksToday < kAdUnlocksPerDay;
+
+  /// Call only after a fully watched ad.
+  Future<void> openWithAd(Entry e) async {
+    e.openedWithAdAt = TrustedClock.instance.now ?? DateTime.now();
+    e.breakRequestedAt = null;
+    _settings.adUnlockLog = '${dayKey(DateTime.now())}:${_adUnlocksToday + 1}';
+    await _saveIndex();
+    Reminders.instance.refresh(_entries);
   }
 
   // ---------- test data ----------

@@ -8,7 +8,7 @@ import '../services/vault_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'break_seal_screen.dart';
-import 'data_screen.dart';
+import 'settings_screen.dart';
 import 'reveal_screen.dart';
 
 class VaultScreen extends StatefulWidget {
@@ -50,9 +50,9 @@ class _VaultScreenState extends State<VaultScreen> {
       gap: 22,
       children: [
         TopBar('Your vault',
-            action: RoundIconButton(Icons.download_outlined,
-                tooltip: 'Your data and export',
-                onPressed: () => push(context, const DataScreen()))),
+            action: RoundIconButton(Icons.settings_outlined,
+                tooltip: 'Settings',
+                onPressed: () => push(context, const SettingsScreen()).then((_) => setState(() {})))),
         if (unlocked.isNotEmpty)
           CardBox(
             color: C.accent,

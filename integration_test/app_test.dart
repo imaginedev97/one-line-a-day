@@ -69,6 +69,7 @@ void main() {
 
     log('today screen');
     await waitFor(t, find.text('How was today, in one line?'), step: 'today screen');
+    expect(find.textContaining('Remind me on'), findsOneWidget);
     await t.enterText(find.byType(TextField).first, 'Testing the app on an emulator.');
     await t.pump(const Duration(milliseconds: 300));
     await tapOn(t, find.textContaining('Seal until'));
@@ -77,6 +78,7 @@ void main() {
     await waitFor(t, find.text("Today's line is sealed"), step: 'sealed card');
     expect(VaultService.instance.entries.length, 1);
     expect(VaultService.instance.entries.first.text, 'Testing the app on an emulator.');
+    expect(VaultService.instance.entries.first.remind, isTrue);
 
     log('vault calendar');
     await tapOn(t, find.byTooltip('Your vault'));
@@ -87,6 +89,8 @@ void main() {
     log('break the seal screen');
     await waitFor(t, find.text('This memory is still sealed'), step: 'break seal screen');
     expect(find.text('Break the seal'), findsOneWidget);
+    expect(find.textContaining('over 6 months old'), findsOneWidget,
+        reason: "today's memory is too new for an ad opening");
     await tapOn(t, find.text('Break the seal'));
     await waitFor(t, find.text('Seal breaking. Opens in'),
         timeout: const Duration(seconds: 30), step: 'countdown (needs internet time)');
@@ -94,10 +98,11 @@ void main() {
     await waitFor(t, find.text('Want to open it early?'), step: 'cancelled break');
     await tapOn(t, find.text('Wait for the real date'));
 
-    log('your data');
+    log('settings');
     await waitFor(t, find.text('Your vault'), step: 'back to vault');
-    await tapOn(t, find.byTooltip('Your data and export'));
-    await waitFor(t, find.text('STORAGE'), step: 'your data screen');
+    await tapOn(t, find.byTooltip('Settings'));
+    await waitFor(t, find.text('BACKUP DRIVES'), step: 'settings screen');
+    expect(find.text('Not linked'), findsOneWidget);
     await t.scrollUntilVisible(find.text('REMINDERS'), 200, scrollable: find.byType(Scrollable).first);
     await t.scrollUntilVisible(find.text('Export everything'), 200,
         scrollable: find.byType(Scrollable).first);

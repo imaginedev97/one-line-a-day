@@ -38,6 +38,26 @@ class Settings {
     await _p.setInt('reminder_minute', minute);
   }
 
+  /// "A memory is ready" alerts on the day a memory opens.
+  bool get unlockAlertsOn => _p.getBool('unlock_alerts_on') ?? true;
+  set unlockAlertsOn(bool v) => _p.setBool('unlock_alerts_on', v);
+
+  int get unlockAlertHour => _p.getInt('unlock_alert_hour') ?? 9;
+  int get unlockAlertMinute => _p.getInt('unlock_alert_minute') ?? 0;
+  Future<void> setUnlockAlertTime(int hour, int minute) async {
+    await _p.setInt('unlock_alert_hour', hour);
+    await _p.setInt('unlock_alert_minute', minute);
+  }
+
+  /// "Tomorrow, something from a year ago opens."
+  bool get dayBeforeOn => _p.getBool('day_before_on') ?? true;
+  set dayBeforeOn(bool v) => _p.setBool('day_before_on', v);
+
+  /// Ad unlocks used per day: "yyyy-MM-dd:count".
+  String? get adUnlockLog => _p.getString('ad_unlock_log');
+  set adUnlockLog(String? v) =>
+      v == null ? _p.remove('ad_unlock_log') : _p.setString('ad_unlock_log', v);
+
   DateTime? get lastBackup {
     final ms = _p.getInt('last_backup_ms');
     return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);

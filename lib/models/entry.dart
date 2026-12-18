@@ -11,7 +11,9 @@ class Entry {
   final String? audioFile;
   final String? photoFile;
   final String? videoFile;
+  final bool remind; // notify on the day it opens
   DateTime? breakRequestedAt; // verified time when "break the seal" started
+  DateTime? openedWithAdAt;
   DateTime? openedEarlyAt;
   DateTime? firstOpenedAt;
 
@@ -23,7 +25,9 @@ class Entry {
     this.audioFile,
     this.photoFile,
     this.videoFile,
+    this.remind = true,
     this.breakRequestedAt,
+    this.openedWithAdAt,
     this.openedEarlyAt,
     this.firstOpenedAt,
   });
@@ -40,11 +44,11 @@ class Entry {
 
   DateTime? get breakReadyAt => breakRequestedAt?.add(breakWait);
 
-  bool get openedEarly => openedEarlyAt != null;
+  bool get openedEarly => openedEarlyAt != null || openedWithAdAt != null;
 
   /// [now] must be verified time. Null means "can't tell yet".
   bool? isOpenAt(DateTime? now) {
-    if (openedEarlyAt != null) return true;
+    if (openedEarlyAt != null || openedWithAdAt != null) return true;
     if (now == null) return null;
     if (!now.isBefore(unlockAt)) return true;
     final ready = breakReadyAt;
@@ -62,6 +66,8 @@ class Entry {
         'audio': audioFile,
         'photo': photoFile,
         'video': videoFile,
+        'remind': remind,
+        'openedWithAdAt': openedWithAdAt?.toIso8601String(),
         'breakRequestedAt': breakRequestedAt?.toIso8601String(),
         'openedEarlyAt': openedEarlyAt?.toIso8601String(),
         'firstOpenedAt': firstOpenedAt?.toIso8601String(),
@@ -77,6 +83,8 @@ class Entry {
         audioFile: j['audio'] as String?,
         photoFile: j['photo'] as String?,
         videoFile: j['video'] as String?,
+        remind: j['remind'] as bool? ?? true,
+        openedWithAdAt: _d(j['openedWithAdAt']),
         breakRequestedAt: _d(j['breakRequestedAt']),
         openedEarlyAt: _d(j['openedEarlyAt']),
         firstOpenedAt: _d(j['firstOpenedAt']),

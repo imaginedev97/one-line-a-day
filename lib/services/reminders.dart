@@ -12,7 +12,9 @@ import 'settings.dart';
 ///   once today is sealed. Planned as single alerts for the next 30 days
 ///   (renewed every time the app opens), so clock changes like summer time
 ///   are always right.
-/// * Unlock alerts: 9:00 on the day a memory opens.
+/// * Unlock alerts: at the chosen time (9:00) on the day a memory opens,
+///   one per day however many open. Only for lines with "remind me" on.
+/// * Day before: 19:00 the evening before a memory opens.
 class Reminders {
   Reminders._();
   static final Reminders instance = Reminders._();
@@ -23,10 +25,11 @@ class Reminders {
   /// Automated tests only: skips the permission prompt they can't answer.
   static bool disabled = false;
 
+  // iOS allows 64 pending notifications per app: 3 kinds × 20 = 60.
+  static const _perKind = 20;
   static const _dailyBaseId = 1;
-  static const _dailyCount = 30;
   static const _unlockBaseId = 1000;
-  static const _maxUnlockAlerts = 30; // iOS allows 64 pending in total
+  static const _dayBeforeBaseId = 2000;
 
   static const _details = NotificationDetails(
     android: AndroidNotificationDetails(
@@ -86,44 +89,63 @@ class Reminders {
     );
   }
 
-  /// Call on unlock and after sealing. Re-plans everything.
+  /// Call on unlock, after sealing and after settings change. Re-plans everything.
   Future<void> refresh(List<Entry> entries) async {
     if (!_ready || disabled) return;
     try {
-      for (var i = 0; i < _dailyCount; i++) {
-        await _plugin.cancel(_dailyBaseId + i);
-      }
-      for (var i = 0; i < _maxUnlockAlerts; i++) {
-        await _plugin.cancel(_unlockBaseId + i);
+      for (final base in [_dailyBaseId, _unlockBaseId, _dayBeforeBaseId]) {
+        for (var i = 0; i < _perKind; i++) {
+          await _plugin.cancel(base + i);
+        }
       }
       final s = Settings.instance;
-      if (!s.remindersOn) return;
-
-      // Evening reminders for the next 30 days, skipping today if sealed.
       final now = tz.TZDateTime.now(tz.UTC);
       final today = DateTime.now();
-      final sealedToday = entries.any((e) => e.day == dayKey(today));
-      var id = _dailyBaseId;
-      for (var d = 0; d < _dailyCount && id < _dailyBaseId + _dailyCount; d++) {
-        if (d == 0 && sealedToday) continue;
-        final when = _at(DateTime(today.year, today.month, today.day + d), s.reminderHour,
-            s.reminderMinute);
-        if (!when.isAfter(now)) continue;
-        await _schedule(id++, 'One line for today?', 'Takes 30 seconds. Seal it before midnight.',
-            when);
+
+      // Evening reminders for the next days, skipping today if sealed.
+      if (s.remindersOn) {
+        final sealedToday = entries.any((e) => e.day == dayKey(today));
+        var id = _dailyBaseId;
+        for (var d = 0; d < _perKind && id < _dailyBaseId + _perKind; d++) {
+          if (d == 0 && sealedToday) continue;
+          final when = _at(DateTime(today.year, today.month, today.day + d), s.reminderHour,
+              s.reminderMinute);
+          if (!when.isAfter(now)) continue;
+          await _schedule(id++, 'One line for today?',
+              'Takes 30 seconds. Seal it before midnight.', when);
+        }
       }
 
-      // Unlock alerts for the next memories to open (one per day).
+      // Days when at least one memory (with "remind me" on) opens.
       final days = entries
-          .map((e) => e.unlockAt)
-          .map((d) => DateTime(d.year, d.month, d.day))
-          .where((d) => _at(d, 9, 0).isAfter(now))
+          .where((e) => e.remind && !e.openedEarly)
+          .map((e) => DateTime(e.unlockAt.year, e.unlockAt.month, e.unlockAt.day))
+          .where((d) => !DateTime(d.year, d.month, d.day, 23, 59).isBefore(today))
           .toSet()
           .toList()
         ..sort();
-      for (var i = 0; i < days.length && i < _maxUnlockAlerts; i++) {
-        await _schedule(_unlockBaseId + i, 'A memory is ready',
-            'Something you sealed a year ago opens today.', _at(days[i], 9, 0));
+
+      if (s.unlockAlertsOn) {
+        var id = _unlockBaseId;
+        for (final d in days) {
+          if (id >= _unlockBaseId + _perKind) break;
+          final when = _at(d, s.unlockAlertHour, s.unlockAlertMinute);
+          if (!when.isAfter(now)) continue;
+          final count = entries.where((e) => e.remind && dayKey(e.unlockAt) == dayKey(d)).length;
+          await _schedule(id++, count > 1 ? '$count memories are ready' : 'A memory is ready',
+              'Something you sealed opens today.', when);
+        }
+      }
+
+      if (s.dayBeforeOn) {
+        var id = _dayBeforeBaseId;
+        for (final d in days) {
+          if (id >= _dayBeforeBaseId + _perKind) break;
+          final when = _at(DateTime(d.year, d.month, d.day - 1), 19, 0);
+          if (!when.isAfter(now)) continue;
+          await _schedule(id++, 'Tomorrow',
+              'Something you sealed a year ago opens tomorrow.', when);
+        }
       }
     } catch (_) {
       // never let notifications break the app

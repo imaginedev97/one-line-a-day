@@ -16,6 +16,7 @@ import '../services/vault_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'reveal_screen.dart';
+import 'settings_screen.dart';
 import 'vault_screen.dart';
 
 const _maxChars = 120;
@@ -41,6 +42,7 @@ class _TodayScreenState extends State<TodayScreen> {
   int _recSeconds = 0;
   Timer? _recTimer;
   bool _sealing = false;
+  bool _remind = true;
 
   @override
   void initState() {
@@ -166,7 +168,8 @@ class _TodayScreenState extends State<TodayScreen> {
     setState(() => _sealing = true);
     try {
       await _player.stop();
-      await _vault.seal(text: _text.text, audio: _audio, photo: _photo, video: _video);
+      await _vault.seal(
+          text: _text.text, audio: _audio, photo: _photo, video: _video, remind: _remind);
       _audio = _photo = _video = null;
       _text.clear();
     } catch (e) {
@@ -198,6 +201,10 @@ class _TodayScreenState extends State<TodayScreen> {
           RoundIconButton(Icons.calendar_month_outlined,
               tooltip: 'Your vault',
               onPressed: () => push(context, const VaultScreen()).then((_) => setState(() {}))),
+          const SizedBox(width: 10),
+          RoundIconButton(Icons.settings_outlined,
+              tooltip: 'Settings',
+              onPressed: () => push(context, const SettingsScreen()).then((_) => setState(() {}))),
         ]),
         if (unlocked.isNotEmpty) _UnlockedBanner(entry: unlocked.first),
         if (sealed != null) _SealedToday(entry: sealed, streak: _vault.streak()) else ..._capture(),
@@ -205,6 +212,11 @@ class _TodayScreenState extends State<TodayScreen> {
       bottom: sealed != null
           ? []
           : [
+              _RemindSwitch(
+                value: _remind,
+                date: DateTime(now.year + 1, now.month, now.day),
+                onChanged: (v) => setState(() => _remind = v),
+              ),
               PrimaryButton(
                 'Seal until ${DateFormat('d MMM y').format(DateTime(now.year + 1, now.month, now.day))}',
                 icon: Icons.lock_outline,
@@ -300,6 +312,38 @@ class _TodayScreenState extends State<TodayScreen> {
               text: 'Video clip added',
               onRemove: () => setState(() => _video = null)),
       ];
+}
+
+class _RemindSwitch extends StatelessWidget {
+  final bool value;
+  final DateTime date;
+  final ValueChanged<bool> onChanged;
+  const _RemindSwitch({required this.value, required this.date, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Settings.instance;
+    final time = TimeOfDay(hour: s.unlockAlertHour, minute: s.unlockAlertMinute).format(context);
+    return Material(
+      color: C.card,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16), side: const BorderSide(color: C.line)),
+      child: SwitchListTile(
+        dense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+        secondary: Icon(value ? Icons.notifications_active_outlined : Icons.notifications_off_outlined,
+            color: value ? C.accent : C.muted),
+        title: Text('Remind me on ${DateFormat('d MMM y').format(date)}',
+            style: const TextStyle(fontSize: 15)),
+        subtitle: Text(value ? 'At $time. It won\'t show what you wrote.' : 'It will open quietly',
+            style: small),
+        value: value,
+        activeColor: C.onAccent,
+        activeTrackColor: C.accent,
+        onChanged: onChanged,
+      ),
+    );
+  }
 }
 
 class _MediaButton extends StatelessWidget {

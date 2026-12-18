@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../config.dart';
 import '../models/entry.dart';
+import '../services/ads.dart';
 import '../services/auth.dart';
 import '../services/trusted_clock.dart';
 import '../services/vault_service.dart';
@@ -55,6 +57,30 @@ class _BreakSealScreenState extends State<BreakSealScreen> {
       await VaultService.instance.requestBreak(e);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  bool _watching = false;
+
+  Future<void> _watchAd() async {
+    setState(() => _watching = true);
+    try {
+      final outcome = await Ads.watch();
+      if (!mounted) return;
+      switch (outcome) {
+        case AdOutcome.rewarded:
+          await VaultService.instance.openWithAd(e);
+          if (mounted) {
+            Navigator.of(context)
+                .pushReplacement(MaterialPageRoute(builder: (_) => RevealScreen(entry: e)));
+          }
+        case AdOutcome.closedEarly:
+          toast(context, 'The ad was closed early, so the memory stays sealed.');
+        case AdOutcome.unavailable:
+          toast(context, 'No ad available right now. Try again later, or wait 24 hours.');
+      }
+    } finally {
+      if (mounted) setState(() => _watching = false);
     }
   }
 
@@ -143,6 +169,7 @@ class _BreakSealScreenState extends State<BreakSealScreen> {
           ),
       ],
       bottom: [
+        if (!open) _adOption(),
         if (open)
           PrimaryButton('Open it', onPressed: () {
             Navigator.of(context).pushReplacement(
@@ -158,6 +185,27 @@ class _BreakSealScreenState extends State<BreakSealScreen> {
           child: const Text('Wait for the real date', style: TextStyle(color: C.soft)),
         ),
       ],
+    );
+  }
+}
+
+extension on _BreakSealScreenState {
+  Widget _adOption() {
+    final vault = VaultService.instance;
+    final oldEnough = DateTime.now().difference(e.createdAt).inDays >= kAdUnlockMinAgeDays;
+    if (!oldEnough) {
+      return const Text('Watching an ad to open now is for memories over 6 months old.',
+          textAlign: TextAlign.center, style: small);
+    }
+    if (!vault.adUnlockLeftToday) {
+      return const Text("You've used today's ad opening. Try again tomorrow.",
+          textAlign: TextAlign.center, style: small);
+    }
+    return PrimaryButton(
+      _watching ? 'Loading ad…' : 'Watch an ad to open now',
+      icon: Icons.play_circle_outline,
+      busy: _watching,
+      onPressed: _watchAd,
     );
   }
 }
