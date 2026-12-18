@@ -33,20 +33,19 @@ PY
 }
 
 mkdir -p results/store
-# Store screenshots: the test prints SHOT:<name> when a screen is ready.
-adb logcat -c
-( adb logcat -v raw -s flutter:I | while read -r line; do
+
+echo "== 1. Automated walkthrough (debug build, fake fingerprint) =="
+# The test prints SHOT:<name> when a screen is ready for a store screenshot,
+# then waits a moment while we capture it.
+flutter test integration_test/app_test.dart -d emulator-5554 2>&1 | tee results/walkthrough.txt |
+  while IFS= read -r line; do
     case "$line" in
       *SHOT:*) n="${line##*SHOT:}"; n="${n//[^A-Za-z0-9_-]/}"
                adb exec-out screencap -p > "results/store/$n.png" 2>/dev/null && echo "screenshot $n" ;;
     esac
-  done ) &
-WATCH=$!
-
-echo "== 1. Automated walkthrough (debug build, fake fingerprint) =="
-flutter test integration_test/app_test.dart -d emulator-5554 > results/walkthrough.txt 2>&1 || status=1
+  done
+[ "${PIPESTATUS[0]}" -eq 0 ] || status=1
 grep -E "STEP:|tests? passed|failed|TestFailure|timed out" results/walkthrough.txt | head -40
-kill $WATCH 2>/dev/null || true
 ls results/store
 
 echo "== 2. The real APK, as a user would open it =="
