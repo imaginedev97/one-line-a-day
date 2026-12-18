@@ -56,6 +56,12 @@ echo "== 1. Automated walkthrough (debug build, fake fingerprint) =="
 flutter test integration_test/app_test.dart -d emulator-5554 > results/walkthrough.txt 2>&1 || status=1
 kill $WATCH 2>/dev/null || true
 grep -E "STEP:|tests? passed|failed|TestFailure|timed out" results/walkthrough.txt | head -40
+
+echo "== 1b. Quick-seal walkthrough (memories open after 2 minutes) =="
+adb uninstall "$PKG" > /dev/null 2>&1 || true
+flutter test integration_test/quick_seal_test.dart -d emulator-5554 --dart-define=QUICK_SEAL=true \
+  > results/quick-walkthrough.txt 2>&1 || status=1
+grep -E "STEP:|tests? passed|failed|TestFailure|timed out|Expected|Actual" results/quick-walkthrough.txt | head -40
 ls results/store
 
 echo "== 2. The real APK, as a user would open it =="

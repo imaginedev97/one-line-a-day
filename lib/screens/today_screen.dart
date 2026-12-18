@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
@@ -347,7 +347,7 @@ class _TodayScreenState extends State<TodayScreen> {
         if (sealed != null)
           _GameCard(
           state: _vault.todayGame,
-          sealed: sealed != null,
+          sealed: true,
           onPlay: _playGame,
           onSkip: () => setState(_vault.skipTodayGame),
           onPlayAgain: _vault.gameReplayLeftToday ? _playAgain : null,

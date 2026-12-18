@@ -151,6 +151,12 @@ class Reminders {
     }
   }
 
+  /// How many notifications are waiting (for tests and diagnostics).
+  Future<int> pendingCount() async {
+    if (!_ready) return 0;
+    return (await _plugin.pendingNotificationRequests()).length;
+  }
+
   Future<void> cancelAll() async {
     if (_ready) await _plugin.cancelAll();
   }

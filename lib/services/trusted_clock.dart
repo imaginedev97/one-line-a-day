@@ -18,8 +18,7 @@ class TrustedClock {
   bool get isVerified => _serverTimeAtSync != null;
 
   /// Verified time in the phone's local time zone, or null if not verified.
-  DateTime? get now =>
-      _serverTimeAtSync == null ? null : _serverTimeAtSync!.add(_sinceSync.elapsed).toLocal();
+  DateTime? get now => _serverTimeAtSync?.add(_sinceSync.elapsed).toLocal();
 
   Future<bool> sync() async {
     for (final url in const ['https://www.google.com', 'https://www.cloudflare.com']) {

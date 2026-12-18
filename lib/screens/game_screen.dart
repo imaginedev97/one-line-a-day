@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
@@ -140,10 +140,10 @@ class _GameScreenState extends State<GameScreen> {
       canPop: !_started || _finished,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
-        if (await _confirmQuit() && mounted) {
-          _cancelled = true;
-          Navigator.of(context).pop(widget.replay ? null : _best);
-        }
+        final quit = await _confirmQuit();
+        if (!quit || !context.mounted) return;
+        _cancelled = true;
+        Navigator.of(context).pop(widget.replay ? null : _best);
       },
       child: AppPage(
         gap: 18,
