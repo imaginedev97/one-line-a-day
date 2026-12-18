@@ -27,9 +27,6 @@ jobs:
       - name: Create Android folders and apply settings
         run: bash setup.sh
 
-      - name: Sign with the fixed test key (so Google sign-in recognises the app)
-        run: mkdir -p ~/.android && cp ci/test-debug.keystore ~/.android/debug.keystore
-
       - name: Install Android NDK (retries if the download is corrupted)
         run: |
           for i in 1 2 3; do
@@ -46,7 +43,8 @@ jobs:
       - name: Show the APK's signing fingerprint (must match Google Cloud)
         run: |
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | grep -i "SHA-1"
+          "$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | tee /tmp/certs.txt | grep -i "SHA-1"
+          grep -qi "6476d16cbeff522832d08693e9e33e3c1c91a390" /tmp/certs.txt || { echo "APK is not signed with ci/test-debug.keystore"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -74,9 +72,6 @@ jobs:
 
       - name: Create Android folders and apply settings
         run: bash setup.sh
-
-      - name: Sign with the fixed test key (so Google sign-in recognises the app)
-        run: mkdir -p ~/.android && cp ci/test-debug.keystore ~/.android/debug.keystore
 
       - name: Install Android NDK (retries if the download is corrupted)
         run: |

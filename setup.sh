@@ -77,6 +77,39 @@ PY
 for G in android/app/build.gradle.kts android/app/build.gradle; do
   [ -f "$G" ] || continue
   sed -i.bak 's/minSdk = flutter.minSdkVersion/minSdk = 23/; s/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' "$G" && rm -f "$G.bak"
+  # Sign every build with the fixed test key in ci/ (stable SHA-1 for Google sign-in)
+  if [ -f ci/test-debug.keystore ]; then
+  python3 - "$G" <<'PY'
+import re, sys
+p = sys.argv[1]
+s = open(p).read()
+if "test-debug.keystore" not in s:
+    if p.endswith(".kts"):
+        block = """
+    signingConfigs {
+        getByName("debug") {
+            storeFile = rootProject.file("../ci/test-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+"""
+    else:
+        block = """
+    signingConfigs {
+        debug {
+            storeFile rootProject.file('../ci/test-debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+"""
+    s = re.sub(r"(\nandroid\s*\{\n)", lambda m: m.group(1) + block, s, count=1)
+open(p, "w").write(s)
+PY
+  fi
   # Use our shrinking rules in release builds
   python3 - "$G" <<'PY'
 import re, sys
