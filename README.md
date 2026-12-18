@@ -91,6 +91,9 @@ hand.
 
 ## 3. Set up Google Drive sign-in (about 15 minutes)
 
+APKs built by GitHub use a fixed test key. See **docs/google-drive-setup.md** for the exact package name and SHA-1 to register.
+
+
 1. Go to https://console.cloud.google.com and create a project.
 2. **APIs & Services → Library**: enable **Google Drive API**.
 3. **APIs & Services → OAuth consent screen**: choose "External", fill in the

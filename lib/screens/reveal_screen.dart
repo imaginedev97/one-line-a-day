@@ -129,7 +129,8 @@ class _RevealScreenState extends State<RevealScreen> {
       children: [
         TopBar(e.openedEarly ? 'Opened early' : 'Unsealed', backIcon: Icons.close),
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(e.openedEarly ? 'Opened early' : _ago(), style: const TextStyle(fontSize: 15, color: C.muted)),
+          Text(e.openedEarly ? 'Opened early. You wrote…' : '${_ago()}, you wrote…',
+              style: const TextStyle(fontSize: 15, color: C.muted)),
           const SizedBox(height: 6),
           Text(DateFormat('d MMMM y').format(e.date), style: heading(28)),
           if (e.writtenLate) ...[
@@ -141,7 +142,16 @@ class _RevealScreenState extends State<RevealScreen> {
           padding: const EdgeInsets.all(24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (e.text.isNotEmpty)
-              UnsealedText(text: '“${e.text}”', style: heading(23, weight: FontWeight.w500)),
+              UnsealedText(
+                text: '“${e.text}”',
+                style: const TextStyle(
+                  fontFamily: 'serif',
+                  fontStyle: FontStyle.italic,
+                  fontSize: 25,
+                  height: 1.4,
+                  color: Color(0xFFF3EBDD),
+                ),
+              ),
             if (_photo != null) ...[
               const SizedBox(height: 18),
               ClipRRect(

@@ -5,9 +5,11 @@ import 'theme.dart';
 class PrimaryButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
+  final VoidCallback? onLongPress;
   final IconData? icon;
   final bool busy;
-  const PrimaryButton(this.text, {super.key, this.onPressed, this.icon, this.busy = false});
+  const PrimaryButton(this.text,
+      {super.key, this.onPressed, this.onLongPress, this.icon, this.busy = false});
 
   @override
   Widget build(BuildContext context) {
@@ -16,6 +18,7 @@ class PrimaryButton extends StatelessWidget {
       height: 56,
       child: FilledButton(
         onPressed: busy ? null : onPressed,
+        onLongPress: busy ? null : onLongPress,
         style: FilledButton.styleFrom(
           backgroundColor: C.accent,
           foregroundColor: C.onAccent,

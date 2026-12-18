@@ -199,6 +199,20 @@ class _MonthGrid extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: e == null ? null : () => onTap(e),
+          onLongPress: e == null
+              ? null
+              : () {
+                  final open = e.isOpenAt(now) == true;
+                  final days = DateUtils.dateOnly(e.unlockAt)
+                      .difference(DateUtils.dateOnly(DateTime.now()))
+                      .inDays;
+                  toast(
+                      context,
+                      open
+                          ? 'Open: tap to read it.'
+                          : 'Opens on ${DateFormat('d MMMM y').format(e.unlockAt)}, '
+                              'in ${days == 1 ? '1 day' : '$days days'}.');
+                },
           child: Container(
             decoration: BoxDecoration(
               color: bg,

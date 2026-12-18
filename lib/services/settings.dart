@@ -53,6 +53,10 @@ class Settings {
   bool get dayBeforeOn => _p.getBool('day_before_on') ?? true;
   set dayBeforeOn(bool v) => _p.setBool('day_before_on', v);
 
+  /// After the first seal, sealing is press-and-hold instead of a pop-up.
+  bool get sealedOnce => _p.getBool('sealed_once') ?? false;
+  set sealedOnce(bool v) => _p.setBool('sealed_once', v);
+
   bool get onboardingSeen => _p.getBool('onboarding_seen') ?? false;
   set onboardingSeen(bool v) => _p.setBool('onboarding_seen', v);
 

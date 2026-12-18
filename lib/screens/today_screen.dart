@@ -26,6 +26,22 @@ import 'settings_screen.dart';
 import 'vault_screen.dart';
 
 const _maxChars = 120;
+
+/// A gentle nudge in the empty box, a different one each day.
+const _prompts = [
+  'What made you smile today?',
+  'One thing you want to remember…',
+  'Who did you think about today?',
+  'What surprised you?',
+  'Something you learned today…',
+  'How did today feel, in one line?',
+  'What are you grateful for tonight?',
+  'The best moment of today was…',
+  'Something small that mattered…',
+  'What would you tell yourself a year from now?',
+  'Where were you, and who with?',
+  'What did you hear, see or taste today?',
+];
 const _maxClip = Duration(seconds: 10);
 
 class TodayScreen extends StatefulWidget {
@@ -189,10 +205,15 @@ class _TodayScreenState extends State<TodayScreen> {
   bool get _canSeal =>
       !_recording && (_text.text.trim().isNotEmpty || _audio != null || _photo != null || _video != null);
 
-  Future<void> _seal() async {
+  /// First time: a pop-up explains sealing. After that: press and hold.
+  Future<void> _seal({bool held = false}) async {
     final now = DateTime.now();
     final opens = DateFormat('d MMMM y').format(DateTime(now.year + 1, now.month, now.day));
-    final go = await showDialog<bool>(
+    if (Settings.instance.sealedOnce && !held) {
+      toast(context, 'Press and hold to seal.');
+      return;
+    }
+    final go = held ? true : await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: C.card,
@@ -218,6 +239,7 @@ class _TodayScreenState extends State<TodayScreen> {
           gameScore: game != null && game >= 0 ? game : null);
       _audio = _photo = _video = null;
       _text.clear();
+      Settings.instance.sealedOnce = true;
       FocusManager.instance.primaryFocus?.unfocus();
       if (mounted) {
         setState(() => _sealing = false);
@@ -299,10 +321,12 @@ class _TodayScreenState extends State<TodayScreen> {
                 onChanged: (v) => setState(() => _remind = v),
               ),
               PrimaryButton(
-                'Seal until ${DateFormat('d MMM y').format(DateTime(now.year + 1, now.month, now.day))}',
-                icon: Icons.lock_outline,
+                '${Settings.instance.sealedOnce ? 'Hold to seal' : 'Seal'} until '
+                '${DateFormat('d MMM y').format(DateTime(now.year + 1, now.month, now.day))}',
+                icon: Icons.lock_clock,
                 busy: _sealing,
                 onPressed: _canSeal ? _seal : null,
+                onLongPress: _canSeal && Settings.instance.sealedOnce ? () => _seal(held: true) : null,
               ),
               _BackupNote(),
             ],
@@ -323,7 +347,7 @@ class _TodayScreenState extends State<TodayScreen> {
             textCapitalization: TextCapitalization.sentences,
             style: heading(21, weight: FontWeight.w500),
             decoration: InputDecoration(
-              hintText: 'Write one sentence…',
+              hintText: _prompts[DateTime.now().difference(DateTime(2026)).inDays.abs() % _prompts.length],
               hintStyle: const TextStyle(color: C.faint),
               filled: true,
               fillColor: C.card,
@@ -577,7 +601,7 @@ class _SealedToday extends StatelessWidget {
       CardBox(
         padding: const EdgeInsets.all(24),
         child: Column(children: [
-          const Icon(Icons.lock_outline, color: C.accent, size: 36),
+          const Icon(Icons.lock_clock, color: C.accent, size: 36),
           const SizedBox(height: 14),
           Text("Today's line is sealed", style: heading(22)),
           const SizedBox(height: 8),
@@ -593,7 +617,7 @@ class _SealedToday extends StatelessWidget {
         ]),
       ),
       const SizedBox(height: 16),
-      Text(streak == 1 ? '1 day in a row. See you tomorrow.' : '$streak days in a row. See you tomorrow.',
+      Text(streak == 1 ? 'Your first day. See you tomorrow.' : '$streak days with you. See you tomorrow.',
           style: small),
     ]);
   }

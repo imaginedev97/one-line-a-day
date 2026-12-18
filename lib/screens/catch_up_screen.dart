@@ -82,7 +82,7 @@ class _CatchUpScreenState extends State<CatchUpScreen> {
       ],
       bottom: [
         PrimaryButton('Seal until ${DateFormat('d MMM y').format(opens)}',
-            icon: Icons.lock_outline,
+            icon: Icons.lock_clock,
             busy: _sealing,
             onPressed: _text.text.trim().isEmpty ? null : _seal),
       ],

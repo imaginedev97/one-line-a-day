@@ -116,7 +116,7 @@ class _BreakSealScreenState extends State<BreakSealScreen> {
                 shape: BoxShape.circle,
                 color: C.card,
                 border: Border.all(color: C.line2, width: 1.5)),
-            child: Icon(open ? Icons.lock_open : Icons.lock_outline, color: C.accent, size: 40),
+            child: Icon(open ? Icons.lock_open : Icons.lock_clock, color: C.accent, size: 40),
           ),
           const SizedBox(height: 16),
           Text(open ? 'Ready to open' : 'This memory is still sealed',
