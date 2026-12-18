@@ -34,17 +34,21 @@ PY
 
 mkdir -p results/store
 
+# Store screenshots: the test leaves cache/shot-request (with a name) in the
+# app's own folder when a screen is ready; we photograph it and delete the note.
+( while true; do
+    n=$(adb shell run-as "$PKG" cat cache/shot-request 2>/dev/null | tr -cd 'A-Za-z0-9_-')
+    if [ -n "$n" ]; then
+      adb exec-out screencap -p > "results/store/$n.png" 2>/dev/null && echo "screenshot $n"
+      adb shell run-as "$PKG" rm -f cache/shot-request > /dev/null 2>&1
+    fi
+    sleep 0.3
+  done ) &
+WATCH=$!
+
 echo "== 1. Automated walkthrough (debug build, fake fingerprint) =="
-# The test prints SHOT:<name> when a screen is ready for a store screenshot,
-# then waits a moment while we capture it.
-flutter test integration_test/app_test.dart -d emulator-5554 2>&1 | tee results/walkthrough.txt |
-  while IFS= read -r line; do
-    case "$line" in
-      *SHOT:*) n="${line##*SHOT:}"; n="${n//[^A-Za-z0-9_-]/}"
-               adb exec-out screencap -p > "results/store/$n.png" 2>/dev/null && echo "screenshot $n" ;;
-    esac
-  done
-[ "${PIPESTATUS[0]}" -eq 0 ] || status=1
+flutter test integration_test/app_test.dart -d emulator-5554 > results/walkthrough.txt 2>&1 || status=1
+kill $WATCH 2>/dev/null || true
 grep -E "STEP:|tests? passed|failed|TestFailure|timed out" results/walkthrough.txt | head -40
 ls results/store
 

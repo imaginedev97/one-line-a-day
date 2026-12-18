@@ -5,9 +5,12 @@
 // "accepted". Everything else is real: key creation, encryption, files,
 // sealing rules, server time and navigation.
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:one_line_a_day/game/memory_game.dart';
 import 'package:one_line_a_day/main.dart' as app;
 import 'package:one_line_a_day/models/entry.dart';
@@ -45,18 +48,25 @@ Future<void> tapOn(WidgetTester t, Finder f) async {
 
 void log(String s) => debugPrint('STEP: $s');
 
-/// Asks ci/emulator_test.sh to take a store screenshot now (it watches the log).
+/// Asks ci/emulator_test.sh for a store screenshot: leaves a note in the
+/// app's cache folder, which the script picks up, photographs the screen,
+/// then deletes. Waits (drawing frames) until that happens.
 Future<void> shot(WidgetTester t, String name, {int settleMs = 1500}) async {
   FocusManager.instance.primaryFocus?.unfocus();
   final end = DateTime.now().add(Duration(milliseconds: settleMs));
   while (DateTime.now().isBefore(end)) {
     await t.pump(const Duration(milliseconds: 100));
   }
-  debugPrint('SHOT:$name');
-  final done = DateTime.now().add(const Duration(milliseconds: 2500));
-  while (DateTime.now().isBefore(done)) {
+  final dir = (await t.runAsync(getTemporaryDirectory))!;
+  final note = File('${dir.path}/shot-request');
+  await t.runAsync(() => note.writeAsString(name, flush: true));
+  final done = DateTime.now().add(const Duration(seconds: 8));
+  while (DateTime.now().isBefore(done) && (await t.runAsync(note.exists))!) {
     await t.pump(const Duration(milliseconds: 100));
   }
+  await t.runAsync(() async {
+    if (await note.exists()) await note.delete(); // nobody took it (e.g. local run)
+  });
 }
 
 void main() {
@@ -102,7 +112,7 @@ void main() {
     await waitFor(t, find.text('Seal today?'), step: 'seal dialog');
     await tapOn(t, find.text('Seal it'));
     await waitFor(t, find.text('Sealed'), step: 'seal animation');
-    debugPrint('SHOT:3-sealed'); // during the animation, no waiting
+    await shot(t, '3-sealed', settleMs: 300); // during the animation
     await waitGone(t, find.text('Sealed'), timeout: const Duration(seconds: 8));
     await waitFor(t, find.text("Today's line is sealed"), step: 'sealed card');
     expect(VaultService.instance.entries.length, 1);
