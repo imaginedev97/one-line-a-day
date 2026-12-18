@@ -205,7 +205,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
-    ctrl.dispose();
+    // Dispose only after the dialog's closing animation has finished.
+    Future<void>.delayed(const Duration(seconds: 1), ctrl.dispose);
     if (go != true) return;
     if (!await Auth.check('Confirm to delete your vault')) return;
     await _vault.deleteEverything();

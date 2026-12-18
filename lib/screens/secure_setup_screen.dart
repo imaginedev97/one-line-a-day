@@ -55,42 +55,10 @@ class _SecureSetupScreenState extends State<SecureSetupScreen> {
     final rnd = Random();
     final a = rnd.nextInt(6); // one from the first half
     final b = 6 + rnd.nextInt(6); // one from the second half
-    final ca = TextEditingController(), cb = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        backgroundColor: C.card,
-        title: const Text('Quick check'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Type these two words from your paper, to make sure you have them.',
-              style: body),
-          const SizedBox(height: 12),
-          TextField(
-              key: const Key('check-a'),
-              controller: ca,
-              autocorrect: false,
-              decoration: InputDecoration(labelText: 'Word ${a + 1}')),
-          const SizedBox(height: 8),
-          TextField(
-              key: const Key('check-b'),
-              controller: cb,
-              autocorrect: false,
-              decoration: InputDecoration(labelText: 'Word ${b + 1}')),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Back')),
-          FilledButton(
-            onPressed: () => Navigator.pop(
-                c,
-                ca.text.trim().toLowerCase() == words[a] &&
-                    cb.text.trim().toLowerCase() == words[b]),
-            child: const Text('Check'),
-          ),
-        ],
-      ),
+      builder: (_) => _PhraseCheckDialog(words: words, a: a, b: b),
     );
-    ca.dispose();
-    cb.dispose();
     return ok == true;
   }
 
@@ -252,6 +220,65 @@ class _SecureSetupScreenState extends State<SecureSetupScreen> {
           title: const Text("I've written down my recovery phrase", style: TextStyle(fontSize: 15)),
         ),
         PrimaryButton('Open my vault', busy: _busy, onPressed: _saved ? _finish : null),
+      ],
+    );
+  }
+}
+
+
+/// Owns its own text boxes, so they live exactly as long as the pop-up.
+class _PhraseCheckDialog extends StatefulWidget {
+  final List<String> words;
+  final int a, b;
+  const _PhraseCheckDialog({required this.words, required this.a, required this.b});
+
+  @override
+  State<_PhraseCheckDialog> createState() => _PhraseCheckDialogState();
+}
+
+class _PhraseCheckDialogState extends State<_PhraseCheckDialog> {
+  final _ca = TextEditingController();
+  final _cb = TextEditingController();
+
+  @override
+  void dispose() {
+    _ca.dispose();
+    _cb.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: C.card,
+      title: const Text('Quick check'),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Type these two words from your paper, to make sure you have them.',
+              style: body),
+          const SizedBox(height: 12),
+          TextField(
+              key: const Key('check-a'),
+              controller: _ca,
+              autocorrect: false,
+              decoration: InputDecoration(labelText: 'Word ${widget.a + 1}')),
+          const SizedBox(height: 8),
+          TextField(
+              key: const Key('check-b'),
+              controller: _cb,
+              autocorrect: false,
+              decoration: InputDecoration(labelText: 'Word ${widget.b + 1}')),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
+        FilledButton(
+          onPressed: () => Navigator.pop(
+              context,
+              _ca.text.trim().toLowerCase() == widget.words[widget.a] &&
+                  _cb.text.trim().toLowerCase() == widget.words[widget.b]),
+          child: const Text('Check'),
+        ),
       ],
     );
   }
