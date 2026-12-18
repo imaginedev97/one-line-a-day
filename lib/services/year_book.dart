@@ -22,7 +22,10 @@ class YearBook {
   /// Memories that are open now, oldest first.
   static List<Entry> openEntries() {
     final now = TrustedClock.instance.now;
-    return VaultService.instance.entries.where((e) => e.isOpenAt(now) == true).toList();
+    // Also anything already opened before, so the book works offline too.
+    return VaultService.instance.entries
+        .where((e) => e.isOpenAt(now) == true || e.firstOpenedAt != null)
+        .toList();
   }
 
   /// Uses the phone's own font when available (covers accents and most

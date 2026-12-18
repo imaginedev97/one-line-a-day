@@ -67,7 +67,9 @@ class VaultService {
     if (!_settings.keyBackedUp) {
       return "Your backup isn't finished, so it couldn't be restored on a new phone yet.";
     }
-    final since = _settings.lastBackup ?? _entries.first.createdAt;
+    final real = _entries.where((e) => !e.id.startsWith(TestData.idPrefix));
+    if (real.isEmpty) return null;
+    final since = _settings.lastBackup ?? real.first.createdAt;
     final days = DateTime.now().difference(since).inDays;
     if (days >= 7) return 'Last backup was $days days ago.';
     return null;
