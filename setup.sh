@@ -96,6 +96,8 @@ PY
 for G in android/app/build.gradle.kts android/app/build.gradle; do
   [ -f "$G" ] || continue
   sed -i.bak 's/minSdk = flutter.minSdkVersion/minSdk = 24/; s/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/' "$G" && rm -f "$G.bak"
+  # Current plugins (notifications, androidx.core) need Android API 37 to compile against
+  sed -i.bak 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/; s/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 37/' "$G" && rm -f "$G.bak"
   # Sign every build with the fixed test key in ci/ (stable SHA-1 for Google sign-in)
   if [ -f ci/test-debug.keystore ]; then
   python3 - "$G" <<'PY'
