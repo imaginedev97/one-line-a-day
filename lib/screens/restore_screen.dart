@@ -49,7 +49,8 @@ class _RestoreScreenState extends State<RestoreScreen> {
         ..backup = BackupProvider.googleDrive
         ..backupEnabled = true
         ..setupDone = true
-        ..onboardingSeen = true;
+        ..onboardingSeen = true
+        ..keyBackedUp = true;
       s.pendingUploads = {};
       if (!await Auth.check('Confirm your fingerprint to open your vault')) {
         setState(() {

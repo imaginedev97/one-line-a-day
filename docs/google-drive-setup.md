@@ -5,7 +5,7 @@ so Google always recognises the app. Register that key once in Google Cloud:
 
 | Field | Value |
 |---|---|
-| Package name | `com.example.one_line_a_day` |
+| Package name | `com.imaginedev97.one_line_a_day` |
 | SHA-1 | `64:76:D1:6C:BE:FF:52:28:32:D0:86:93:E9:E3:3E:3C:1C:91:A3:90` |
 
 ## Steps (about 15 minutes)
@@ -30,5 +30,5 @@ so Google always recognises the app. Register that key once in Google Cloud:
 - For the Play Store you'll create a private upload key, and Google Play gives the app
   its own signing key. Add the **Play app signing SHA-1** (Play Console → Setup → App
   signing) as a second Android OAuth client in Google Cloud.
-- If you change the app ID from `com.example…`, update the package name here too.
+- If you change the app ID from `com.imaginedev97…`, update the package name here too.
 - While the consent screen is in "Testing", only the test users you added can link Drive.

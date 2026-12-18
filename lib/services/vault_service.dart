@@ -54,7 +54,22 @@ class VaultService {
   /// new phone can restore by signing in. Only while unlocked.
   Future<bool> backupKey() async {
     if (_settings.backup != BackupProvider.googleDrive) return false;
-    return DriveBackup.instance.uploadBytes(driveKeyFile, _crypto.keyBytesForBackup);
+    final ok = await DriveBackup.instance.uploadBytes(driveKeyFile, _crypto.keyBytesForBackup);
+    if (ok) _settings.keyBackedUp = true;
+    return ok;
+  }
+
+  /// Why the backup needs attention, or null if it's fine.
+  String? get backupProblem {
+    if (_settings.backup != BackupProvider.googleDrive || _entries.isEmpty) return null;
+    if (!_settings.backupEnabled) return 'Backup is paused. New memories are only on this phone.';
+    if (!_settings.keyBackedUp) {
+      return "Your backup isn't finished, so it couldn't be restored on a new phone yet.";
+    }
+    final since = _settings.lastBackup ?? _entries.first.createdAt;
+    final days = DateTime.now().difference(since).inDays;
+    if (days >= 7) return 'Last backup was $days days ago.';
+    return null;
   }
 
   // ---------- index ----------

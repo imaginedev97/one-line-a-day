@@ -11,6 +11,7 @@ import '../services/reminders.dart';
 import '../services/screen_guard.dart';
 import '../services/settings.dart';
 import '../services/vault_service.dart';
+import '../services/year_book.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'backup_choice_screen.dart';
@@ -99,6 +100,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await DriveBackup.instance.disconnect();
     _s.backup = BackupProvider.phoneOnly;
     _s.backupEnabled = false;
+    _s.keyBackedUp = false;
     await _refresh();
   }
 
@@ -148,6 +150,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (mounted) toast(context, 'Export failed: $e');
     } finally {
       if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  bool _makingBook = false;
+
+  Future<void> _yearBook() async {
+    if (YearBook.openEntries().isEmpty) {
+      toast(context, 'Nothing has opened yet. Your book fills up as memories unseal.');
+      return;
+    }
+    if (!await Auth.check('Confirm to make your Year in review')) return;
+    setState(() => _makingBook = true);
+    try {
+      final pdf = await YearBook.build();
+      await AppLockGuard.run(() => Share.shareXFiles([XFile(pdf.path)],
+          subject: 'One Line a Day: Year in review'));
+      pdf.delete().ignore();
+    } catch (e) {
+      if (mounted) toast(context, "Couldn't make the book: $e");
+    } finally {
+      if (mounted) setState(() => _makingBook = false);
     }
   }
 
@@ -413,6 +436,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
                 const SizedBox(height: 2),
                 const Text('All lines, voice, photos and video as a .zip, sealed ones included',
+                    style: small),
+              ]),
+            ),
+          ]),
+        ),
+        CardBox(
+          onTap: _makingBook ? null : _yearBook,
+          child: Row(children: [
+            const Icon(Icons.menu_book_outlined, color: C.accent),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(_makingBook ? 'Making your book…' : 'Year in review',
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500)),
+                const SizedBox(height: 2),
+                const Text('Every opened memory as a printable PDF book. Sealed ones stay sealed.',
                     style: small),
               ]),
             ),

@@ -14,6 +14,7 @@ import 'package:one_line_a_day/models/entry.dart';
 import 'package:one_line_a_day/services/auth.dart';
 import 'package:one_line_a_day/services/reminders.dart';
 import 'package:one_line_a_day/services/vault_service.dart';
+import 'package:one_line_a_day/services/year_book.dart';
 
 Future<void> waitFor(WidgetTester t, Finder f,
     {Duration timeout = const Duration(seconds: 40), String? step}) async {
@@ -167,6 +168,15 @@ void main() {
     await t.scrollUntilVisible(find.text('THIS DAY IN OTHER YEARS'), 200,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('THIS DAY IN OTHER YEARS'), findsOneWidget);
+
+    log('year in review PDF');
+    final opened = YearBook.openEntries().length;
+    expect(opened, greaterThan(20), reason: 'test memories older than a year are open');
+    final pdf = await t.runAsync(() => YearBook.build());
+    final size = await pdf!.length();
+    log('book: $opened memories, ${size ~/ 1024} KB');
+    expect(size, greaterThan(5000));
+    expect(String.fromCharCodes((await pdf.readAsBytes()).take(5)), '%PDF-');
 
     log('ALL STEPS PASSED');
   });

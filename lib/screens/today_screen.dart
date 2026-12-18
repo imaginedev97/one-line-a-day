@@ -70,6 +70,7 @@ class _TodayScreenState extends State<TodayScreen> {
   void initState() {
     super.initState();
     ScreenGuard.apply();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeTwoStepTip());
     _text.addListener(() => setState(() {}));
     _player.onPlayerComplete.listen((_) {
       if (mounted) setState(() => _playing = false);
@@ -87,6 +88,26 @@ class _TodayScreenState extends State<TodayScreen> {
       f?.delete().ignore();
     }
     super.dispose();
+  }
+
+  /// Once, for Google Drive users: the Google account can restore the vault.
+  Future<void> _maybeTwoStepTip() async {
+    final s = Settings.instance;
+    if (s.backup != BackupProvider.googleDrive || s.twoStepTipShown || !mounted) return;
+    s.twoStepTipShown = true;
+    await showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: C.card,
+        icon: const Icon(Icons.shield_outlined, color: C.accent),
+        title: const Text('Protect your backup'),
+        content: const Text(
+            'Your Google account can restore your vault on a new phone, so keep it secure. '
+            'Turn on 2-Step Verification in Google Account › Security.',
+            style: body),
+        actions: [FilledButton(onPressed: () => Navigator.pop(c), child: const Text('Got it'))],
+      ),
+    );
   }
 
   // ---------- voice ----------
@@ -280,6 +301,25 @@ class _TodayScreenState extends State<TodayScreen> {
               onPressed: () => push(context, const SettingsScreen()).then((_) => setState(() {}))),
         ]),
         if (unlocked.isNotEmpty) _UnlockedBanner(entry: unlocked.first),
+        if (_vault.backupProblem != null)
+          CardBox(
+            color: const Color(0xFF2A1C1C),
+            border: const Color(0xFF5A2A2A),
+            onTap: () => push(context, const SettingsScreen()).then((_) => setState(() {})),
+            child: Row(children: [
+              const Icon(Icons.cloud_off_outlined, color: C.danger),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Backup needs attention',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(_vault.backupProblem!, style: small),
+                ]),
+              ),
+              const Icon(Icons.chevron_right, color: C.muted),
+            ]),
+          ),
         if (_vault.canCatchUpYesterday)
           CardBox(
             color: C.warmCard,

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs on the GitHub Android emulator. Saves everything to results/.
 set -u
-PKG=com.example.one_line_a_day
+PKG=com.imaginedev97.one_line_a_day
 mkdir -p results
 status=0
 

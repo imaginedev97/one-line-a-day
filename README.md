@@ -105,7 +105,7 @@ APKs built by GitHub use a fixed test key. See **docs/google-drive-setup.md** fo
    app name and your email, and add the scope `.../auth/drive.appdata`. While
    testing, add your own Google account as a **test user**.
 4. **Credentials → Create credentials → OAuth client ID**:
-   - **Android:** package name `com.example.one_line_a_day` (or yours), plus
+   - **Android:** package name `com.imaginedev97.one_line_a_day` (or yours), plus
      the SHA-1 fingerprint. Get the SHA-1 with
      `cd android && ./gradlew signingReport` and copy the one for `debug`.
    - **iOS:** bundle ID from Xcode. Then add to `ios/Runner/Info.plist`:

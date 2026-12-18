@@ -57,6 +57,13 @@ class Settings {
   bool get sealedOnce => _p.getBool('sealed_once') ?? false;
   set sealedOnce(bool v) => _p.setBool('sealed_once', v);
 
+  /// The vault key has reached Google Drive (needed to restore on a new phone).
+  bool get keyBackedUp => _p.getBool('key_backed_up') ?? false;
+  set keyBackedUp(bool v) => _p.setBool('key_backed_up', v);
+
+  bool get twoStepTipShown => _p.getBool('two_step_tip') ?? false;
+  set twoStepTipShown(bool v) => _p.setBool('two_step_tip', v);
+
   bool get onboardingSeen => _p.getBool('onboarding_seen') ?? false;
   set onboardingSeen(bool v) => _p.setBool('onboarding_seen', v);
 

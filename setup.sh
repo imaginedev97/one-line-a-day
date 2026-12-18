@@ -4,10 +4,10 @@
 #   bash setup.sh
 set -euo pipefail
 
-ORG="${ORG:-com.example}"
+ORG="${ORG:-com.imaginedev97}"   # app ID becomes $ORG.one_line_a_day
 # Google's TEST AdMob app IDs. Replace with your own before release.
 ADMOB_ANDROID="${ADMOB_ANDROID:-ca-app-pub-3940256099942544~3347511713}"
-ADMOB_IOS="${ADMOB_IOS:-ca-app-pub-3940256099942544~1458002511}"   # change to your own reverse domain, e.g. ORG=uk.yourname bash setup.sh
+ADMOB_IOS="${ADMOB_IOS:-ca-app-pub-3940256099942544~1458002511}"
 
 if ! command -v flutter >/dev/null; then
   echo "Flutter isn't installed. See https://docs.flutter.dev/get-started/install" >&2
@@ -21,6 +21,9 @@ rm -f test/widget_test.dart   # Flutter's sample test, not for this app
 
 echo "2/5 Getting packages…"
 flutter pub get
+
+echo "   App icon…"
+dart run flutter_launcher_icons > /dev/null 2>&1 || echo "   (icon step skipped: run 'dart run flutter_launcher_icons' later)"
 
 echo "3/5 Android: fingerprint support, permissions, minimum version…"
 MA=$(find android/app/src/main -name 'MainActivity.kt' | head -1)
@@ -51,6 +54,8 @@ add = "".join(f'    <uses-permission android:name="{x}"/>\n' for x in perms if x
 if add:
     i = s.index("<application")
     s = s[:i] + add + "\n    " + s[i:]
+# App name under the icon
+s = s.replace('android:label="one_line_a_day"', 'android:label="One Line a Day"')
 # Don't let Android's own cloud backup copy the vault or keys
 if 'android:allowBackup' not in s:
     s = s.replace("<application", '<application android:allowBackup="false" android:fullBackupContent="false"', 1)
@@ -152,6 +157,7 @@ if [ -x /usr/libexec/PlistBuddy ]; then
   add_key NSCameraUsageDescription "Take a photo or short video for today."
   add_key NSPhotoLibraryUsageDescription "Choose a photo for today."
   add_key GADApplicationIdentifier "$ADMOB_IOS"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName One Line a Day" "$PLIST" 2>/dev/null || true
 else
   echo "   (Not on a Mac: add the four keys from README section 'iPhone setup' to $PLIST by hand later.)"
 fi
