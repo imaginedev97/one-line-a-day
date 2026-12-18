@@ -29,15 +29,29 @@ jobs:
 
       - name: Install Android NDK (retries if the download is corrupted)
         run: |
-          NDK="$ANDROID_HOME/ndk/28.2.13676358"
-          for i in 1 2 3 4; do
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-37" 2>&1 | tr '\r' '\n' | grep -vE "^\[|^ *$" | tail -8 || true
-            echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME/ndk" 2>&1 | head; ls "$NDK" 2>&1 | head -20
-            if [ -f "$NDK/source.properties" ] && [ -x "$NDK/ndk-build" ]; then echo "NDK ready"; break; fi
-            echo "NDK download incomplete, wiping and retrying ($i)…"
-            rm -rf "$NDK" "$ANDROID_HOME/.temp" "$ANDROID_HOME/temp"; sleep 20
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          # Prefer an NDK already on the machine (28 or newer): no download needed.
+          V=$(ls "$ANDROID_HOME/ndk" 2>/dev/null | sort -V | awk -F. '$1>=28' | while read v; do [ -f "$ANDROID_HOME/ndk/$v/source.properties" ] && echo "$v"; done | tail -1)
+          if [ -z "$V" ]; then
+            V=28.2.13676358
+            for i in 1 2 3 4; do
+              yes | "$SDKM" "ndk;$V" > /dev/null 2>&1 || true
+              [ -f "$ANDROID_HOME/ndk/$V/source.properties" ] && break
+              echo "NDK download incomplete, retrying ($i)…"; rm -rf "$ANDROID_HOME/ndk/$V"; sleep 20
+            done
+          fi
+          [ -f "$ANDROID_HOME/ndk/$V/source.properties" ] || { echo "No NDK available"; exit 1; }
+          echo "Using NDK $V"
+          G=android/app/build.gradle.kts
+          sed -i "s/ndkVersion = flutter.ndkVersion/ndkVersion = \"$V\"/" "$G"
+          grep -q "ndkVersion = \"$V\"" "$G" || sed -i "s/^\(\s*\)compileSdk = 37/&\n\1ndkVersion = \"$V\"/" "$G"
+          grep -n "ndkVersion" "$G"
+          # Android 37 platform: install separately so a lookup problem can't block the NDK.
+          for i in 1 2 3; do
+            yes | "$SDKM" "platforms;android-37" > /dev/null 2>&1 || true
+            [ -d "$ANDROID_HOME/platforms/android-37" ] && break; sleep 15
           done
-          [ -f "$NDK/source.properties" ] || { echo "NDK could not be installed"; exit 1; }
+          ls -d "$ANDROID_HOME/platforms/android-37" 2>/dev/null || echo "android-37 platform not preinstalled; Gradle will fetch it"
 
       - name: Unit tests
         run: flutter test test/
@@ -92,15 +106,29 @@ jobs:
 
       - name: Install Android NDK (retries if the download is corrupted)
         run: |
-          NDK="$ANDROID_HOME/ndk/28.2.13676358"
-          for i in 1 2 3 4; do
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-37" 2>&1 | tr '\r' '\n' | grep -vE "^\[|^ *$" | tail -8 || true
-            echo "ANDROID_HOME=$ANDROID_HOME"; ls "$ANDROID_HOME/ndk" 2>&1 | head; ls "$NDK" 2>&1 | head -20
-            if [ -f "$NDK/source.properties" ] && [ -x "$NDK/ndk-build" ]; then echo "NDK ready"; break; fi
-            echo "NDK download incomplete, wiping and retrying ($i)…"
-            rm -rf "$NDK" "$ANDROID_HOME/.temp" "$ANDROID_HOME/temp"; sleep 20
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          # Prefer an NDK already on the machine (28 or newer): no download needed.
+          V=$(ls "$ANDROID_HOME/ndk" 2>/dev/null | sort -V | awk -F. '$1>=28' | while read v; do [ -f "$ANDROID_HOME/ndk/$v/source.properties" ] && echo "$v"; done | tail -1)
+          if [ -z "$V" ]; then
+            V=28.2.13676358
+            for i in 1 2 3 4; do
+              yes | "$SDKM" "ndk;$V" > /dev/null 2>&1 || true
+              [ -f "$ANDROID_HOME/ndk/$V/source.properties" ] && break
+              echo "NDK download incomplete, retrying ($i)…"; rm -rf "$ANDROID_HOME/ndk/$V"; sleep 20
+            done
+          fi
+          [ -f "$ANDROID_HOME/ndk/$V/source.properties" ] || { echo "No NDK available"; exit 1; }
+          echo "Using NDK $V"
+          G=android/app/build.gradle.kts
+          sed -i "s/ndkVersion = flutter.ndkVersion/ndkVersion = \"$V\"/" "$G"
+          grep -q "ndkVersion = \"$V\"" "$G" || sed -i "s/^\(\s*\)compileSdk = 37/&\n\1ndkVersion = \"$V\"/" "$G"
+          grep -n "ndkVersion" "$G"
+          # Android 37 platform: install separately so a lookup problem can't block the NDK.
+          for i in 1 2 3; do
+            yes | "$SDKM" "platforms;android-37" > /dev/null 2>&1 || true
+            [ -d "$ANDROID_HOME/platforms/android-37" ] && break; sleep 15
           done
-          [ -f "$NDK/source.properties" ] || { echo "NDK could not be installed"; exit 1; }
+          ls -d "$ANDROID_HOME/platforms/android-37" 2>/dev/null || echo "android-37 platform not preinstalled; Gradle will fetch it"
 
       - uses: actions/download-artifact@v4
         with:
