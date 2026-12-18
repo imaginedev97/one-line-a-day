@@ -31,7 +31,7 @@ jobs:
         run: |
           NDK="$ANDROID_HOME/ndk/28.2.13676358"
           for i in 1 2 3 4; do
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-37" > /dev/null 2>&1 || true
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-37" 2>&1 | grep -viE "^\[|Loading|^ *$" | tail -6 || true
             if [ -f "$NDK/source.properties" ] && [ -x "$NDK/ndk-build" ]; then echo "NDK ready"; break; fi
             echo "NDK download incomplete, wiping and retrying ($i)…"
             rm -rf "$NDK" "$ANDROID_HOME/.temp" "$ANDROID_HOME/temp"; sleep 20
@@ -93,7 +93,7 @@ jobs:
         run: |
           NDK="$ANDROID_HOME/ndk/28.2.13676358"
           for i in 1 2 3 4; do
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-37" > /dev/null 2>&1 || true
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-37" 2>&1 | grep -viE "^\[|Loading|^ *$" | tail -6 || true
             if [ -f "$NDK/source.properties" ] && [ -x "$NDK/ndk-build" ]; then echo "NDK ready"; break; fi
             echo "NDK download incomplete, wiping and retrying ($i)…"
             rm -rf "$NDK" "$ANDROID_HOME/.temp" "$ANDROID_HOME/temp"; sleep 20
