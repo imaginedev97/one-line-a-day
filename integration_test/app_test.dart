@@ -8,7 +8,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:one_line_a_day/game/memory_game.dart';
 import 'package:one_line_a_day/main.dart' as app;
+import 'package:one_line_a_day/models/entry.dart';
 import 'package:one_line_a_day/services/auth.dart';
 import 'package:one_line_a_day/services/reminders.dart';
 import 'package:one_line_a_day/services/vault_service.dart';
@@ -70,6 +72,30 @@ void main() {
     log('today screen');
     await waitFor(t, find.text('How was today, in one line?'), step: 'today screen');
     expect(find.textContaining('Remind me on'), findsOneWidget);
+
+    log("today's game: finish round 1, miss in round 2");
+    await t.scrollUntilVisible(find.text('Play'), 200, scrollable: find.byType(Scrollable).first);
+    await tapOn(t, find.text('Play'));
+    await waitFor(t, find.text('Memory tiles'), step: 'game screen');
+    await tapOn(t, find.text('Start'));
+    final seq = MemoryGame.dailySequence(dayKey(DateTime.now()));
+    Finder tile(int i) =>
+        find.descendant(of: find.byType(GridView), matching: find.byType(InkWell)).at(i);
+    await waitFor(t, find.textContaining('Your turn'), step: 'round 1 input');
+    for (var i = 0; i < MemoryGame.startLength; i++) {
+      await t.tap(tile(seq[i]));
+      await t.pump(const Duration(milliseconds: 300));
+    }
+    await waitFor(t, find.textContaining('Your turn: 1 of 4'), step: 'round 2 input');
+    await t.tap(tile((seq[0] + 1) % MemoryGame.gridSize));
+    await t.pump(const Duration(milliseconds: 300));
+    await waitFor(t, find.text('Seal my score'), step: 'game over');
+    expect(find.textContaining('You remembered 3 tiles'), findsOneWidget);
+    await tapOn(t, find.text('Seal my score'));
+    await waitFor(t, find.textContaining("Today's game: you remembered 3 tiles"),
+        step: 'score card on today');
+    await t.scrollUntilVisible(find.byType(TextField).first, -200,
+        scrollable: find.byType(Scrollable).first);
     await t.enterText(find.byType(TextField).first, 'Testing the app on an emulator.');
     await t.pump(const Duration(milliseconds: 300));
     await tapOn(t, find.textContaining('Seal until'));
@@ -79,6 +105,7 @@ void main() {
     expect(VaultService.instance.entries.length, 1);
     expect(VaultService.instance.entries.first.text, 'Testing the app on an emulator.');
     expect(VaultService.instance.entries.first.remind, isTrue);
+    expect(VaultService.instance.entries.first.gameScore, 3, reason: 'score sealed with the line');
 
     log('vault calendar');
     await tapOn(t, find.byTooltip('Your vault'));

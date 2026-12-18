@@ -12,6 +12,7 @@ class Entry {
   final String? photoFile;
   final String? videoFile;
   final bool remind; // notify on the day it opens
+  int? gameScore; // memory tiles that day (null = not played)
   DateTime? breakRequestedAt; // verified time when "break the seal" started
   DateTime? openedWithAdAt;
   DateTime? openedEarlyAt;
@@ -26,6 +27,7 @@ class Entry {
     this.photoFile,
     this.videoFile,
     this.remind = true,
+    this.gameScore,
     this.breakRequestedAt,
     this.openedWithAdAt,
     this.openedEarlyAt,
@@ -67,6 +69,7 @@ class Entry {
         'photo': photoFile,
         'video': videoFile,
         'remind': remind,
+        'game': gameScore,
         'openedWithAdAt': openedWithAdAt?.toIso8601String(),
         'breakRequestedAt': breakRequestedAt?.toIso8601String(),
         'openedEarlyAt': openedEarlyAt?.toIso8601String(),
@@ -84,6 +87,7 @@ class Entry {
         photoFile: j['photo'] as String?,
         videoFile: j['video'] as String?,
         remind: j['remind'] as bool? ?? true,
+        gameScore: j['game'] as int?,
         openedWithAdAt: _d(j['openedWithAdAt']),
         breakRequestedAt: _d(j['breakRequestedAt']),
         openedEarlyAt: _d(j['openedEarlyAt']),

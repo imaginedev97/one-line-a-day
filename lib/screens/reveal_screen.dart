@@ -6,11 +6,13 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:video_player/video_player.dart';
 
+import '../game/memory_game.dart';
 import '../models/entry.dart';
 import '../services/trusted_clock.dart';
 import '../services/vault_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'game_screen.dart';
 
 class RevealScreen extends StatefulWidget {
   final Entry entry;
@@ -187,6 +189,23 @@ class _RevealScreenState extends State<RevealScreen> {
             ],
           ]),
         ),
+        if (e.gameScore != null)
+          CardBox(
+            child: Row(children: [
+              const Icon(Icons.grid_view_rounded, color: C.accent),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text('That day you remembered ${MemoryGame.describe(e.gameScore!)}.',
+                    style: const TextStyle(color: C.soft, height: 1.4)),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) =>
+                        GameScreen(day: e.day, previousScore: e.gameScore, replay: true))),
+                child: const Text('Beat it?'),
+              ),
+            ]),
+          ),
         CardBox(
           color: C.warmCard,
           border: C.warmLine,

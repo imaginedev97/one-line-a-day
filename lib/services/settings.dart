@@ -53,6 +53,10 @@ class Settings {
   bool get dayBeforeOn => _p.getBool('day_before_on') ?? true;
   set dayBeforeOn(bool v) => _p.setBool('day_before_on', v);
 
+  /// Today's game: "yyyy-MM-dd:<score>" or "yyyy-MM-dd:skip". One go per day.
+  String? get gameLog => _p.getString('game_log');
+  set gameLog(String? v) => v == null ? _p.remove('game_log') : _p.setString('game_log', v);
+
   /// Ad unlocks used per day: "yyyy-MM-dd:count".
   String? get adUnlockLog => _p.getString('ad_unlock_log');
   set adUnlockLog(String? v) =>

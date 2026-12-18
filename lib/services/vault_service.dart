@@ -117,6 +117,7 @@ class VaultService {
     File? photo,
     File? video,
     bool remind = true,
+    int? gameScore,
   }) async {
     final now = DateTime.now();
     final day = dayKey(now);
@@ -143,6 +144,7 @@ class VaultService {
       photoFile: await store(photo, 'photo'),
       videoFile: await store(video, 'video'),
       remind: remind,
+      gameScore: gameScore,
     );
     _entries.add(entry);
     _entries.sort((a, b) => a.day.compareTo(b.day));
@@ -193,6 +195,29 @@ class VaultService {
   Future<void> cancelBreak(Entry e) async {
     e.breakRequestedAt = null;
     await _saveIndex();
+  }
+
+  // ---------- today's game ----------
+
+  /// Today's game state: null = not played yet, -1 = skipped, else the score.
+  int? get todayGame {
+    final log = _settings.gameLog;
+    final today = dayKey(DateTime.now());
+    if (log == null || !log.startsWith('$today:')) return null;
+    final v = log.substring(today.length + 1);
+    return v == 'skip' ? -1 : int.tryParse(v);
+  }
+
+  void skipTodayGame() => _settings.gameLog = '${dayKey(DateTime.now())}:skip';
+
+  /// Records today's score, and adds it to today's sealed line if there is one.
+  Future<void> recordTodayGame(int score) async {
+    _settings.gameLog = '${dayKey(DateTime.now())}:$score';
+    final e = today;
+    if (e != null && e.gameScore == null) {
+      e.gameScore = score;
+      await _saveIndex();
+    }
   }
 
   // ---------- watch an ad to open now ----------

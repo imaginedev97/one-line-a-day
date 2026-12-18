@@ -9,12 +9,14 @@ import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 import '../main.dart';
+import '../game/memory_game.dart';
 import '../models/entry.dart';
 import '../services/auth.dart';
 import '../services/settings.dart';
 import '../services/vault_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'game_screen.dart';
 import 'reveal_screen.dart';
 import 'settings_screen.dart';
 import 'vault_screen.dart';
@@ -144,6 +146,15 @@ class _TodayScreenState extends State<TodayScreen> {
     if (x != null && mounted) setState(() => _video = File(x.path));
   }
 
+  // ---------- today's game ----------
+
+  Future<void> _playGame() async {
+    final score = await push<int>(context, GameScreen(day: dayKey(DateTime.now())));
+    if (score == null) return;
+    await _vault.recordTodayGame(score);
+    if (mounted) setState(() {});
+  }
+
   // ---------- seal ----------
 
   bool get _canSeal =>
@@ -168,8 +179,14 @@ class _TodayScreenState extends State<TodayScreen> {
     setState(() => _sealing = true);
     try {
       await _player.stop();
+      final game = _vault.todayGame;
       await _vault.seal(
-          text: _text.text, audio: _audio, photo: _photo, video: _video, remind: _remind);
+          text: _text.text,
+          audio: _audio,
+          photo: _photo,
+          video: _video,
+          remind: _remind,
+          gameScore: game != null && game >= 0 ? game : null);
       _audio = _photo = _video = null;
       _text.clear();
     } catch (e) {
@@ -208,6 +225,12 @@ class _TodayScreenState extends State<TodayScreen> {
         ]),
         if (unlocked.isNotEmpty) _UnlockedBanner(entry: unlocked.first),
         if (sealed != null) _SealedToday(entry: sealed, streak: _vault.streak()) else ..._capture(),
+        _GameCard(
+          state: _vault.todayGame,
+          sealed: sealed != null,
+          onPlay: _playGame,
+          onSkip: () => setState(_vault.skipTodayGame),
+        ),
       ],
       bottom: sealed != null
           ? []
@@ -312,6 +335,70 @@ class _TodayScreenState extends State<TodayScreen> {
               text: 'Video clip added',
               onRemove: () => setState(() => _video = null)),
       ];
+}
+
+/// Optional daily game: play or skip. The score is sealed with today's line.
+class _GameCard extends StatelessWidget {
+  final int? state; // null = not played, -1 = skipped, else score
+  final bool sealed;
+  final VoidCallback onPlay;
+  final VoidCallback onSkip;
+  const _GameCard(
+      {required this.state, required this.sealed, required this.onPlay, required this.onSkip});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = state;
+    if (s != null && s >= 0) {
+      return CardBox(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        child: Row(children: [
+          const Icon(Icons.grid_view_rounded, color: C.accent),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              "Today's game: you remembered ${MemoryGame.describe(s)}. "
+              '${sealed ? 'Sealed with today\'s line.' : 'It will be sealed with your line.'}',
+              style: const TextStyle(color: C.soft, height: 1.4),
+            ),
+          ),
+        ]),
+      );
+    }
+    if (s == -1) {
+      return Row(children: [
+        const Expanded(child: Text("You skipped today's game.", style: small)),
+        TextButton(onPressed: onPlay, child: const Text('Play anyway')),
+      ]);
+    }
+    return CardBox(
+      padding: const EdgeInsets.fromLTRB(18, 14, 10, 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [
+          Icon(Icons.grid_view_rounded, color: C.accent),
+          SizedBox(width: 12),
+          Expanded(
+            child: Text("Today's game · optional",
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+          ),
+        ]),
+        const SizedBox(height: 6),
+        const Text('Memory tiles, about 30 seconds. Your score is sealed with today\'s line, '
+            'so next year you can try to beat it.',
+            style: TextStyle(fontSize: 13, color: C.muted, height: 1.45)),
+        const SizedBox(height: 6),
+        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+          TextButton(onPressed: onSkip, child: const Text('Skip', style: TextStyle(color: C.soft))),
+          const SizedBox(width: 4),
+          FilledButton(
+            onPressed: onPlay,
+            style: FilledButton.styleFrom(backgroundColor: C.accent, foregroundColor: C.onAccent),
+            child: const Text('Play'),
+          ),
+        ]),
+      ]),
+    );
+  }
 }
 
 class _RemindSwitch extends StatelessWidget {

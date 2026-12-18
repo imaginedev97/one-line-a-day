@@ -71,6 +71,7 @@ class TestData {
         createdAt: DateTime(d.year, d.month, d.day, 21, rnd.nextInt(60)),
         day: key,
         text: _lines[(n++ * 7 + d.day) % _lines.length],
+        gameScore: rnd.nextDouble() < 0.6 ? 3 + rnd.nextInt(7) : null,
       ));
     }
     return out;
