@@ -21,8 +21,9 @@ Built with Flutter, so one codebase runs on Android and iPhone.
 |---|---|
 | Splash | Logo and tagline, then setup or unlock |
 | Choose backup | Google Drive or this phone only (iCloud, Dropbox and OneDrive are shown as "coming soon"), plus Wi-Fi-only and include-video switches. Also has "New phone? Restore my vault" |
-| Lock your vault | Checks a fingerprint is set up, makes the 12-word recovery phrase, and you confirm you've written it down |
-| Unlock | Fingerprint only (not the phone PIN), or the recovery phrase |
+| Lock your vault | Checks a fingerprint is set up, makes the vault key and (with Google Drive) backs it up |
+| Unlock | Fingerprint only (not the phone PIN). After a new fingerprint is added: the phone PIN, once |
+| Restore | New phone: sign in to the same Google account and everything comes back |
 | Today | One line (120 characters max), voice note (10 seconds max), photo, video (10 seconds max), then **Seal** |
 | Vault | Month calendar (sealed, open, missed), streak, and a banner when a memory unlocks today |
 | Reveal | The old line, photo, video and voice note, a small insight, and **this day in other years** |
@@ -36,14 +37,15 @@ Built with Flutter, so one codebase runs on Android and iPhone.
 - The master key sits in the phone's secure storage (Android Keystore / iOS
   Keychain) and is only loaded after a fingerprint check. The app locks
   itself as soon as it goes into the background.
-- The **recovery phrase** (12 words) unlocks a backup copy of the master key
-  (`key.wrap`, using PBKDF2-SHA256). That copy is safe to store in Google
-  Drive, because without the phrase it's useless. It's how a new phone gets
-  the vault back.
-- Only encrypted files ever leave the phone. Drive's hidden **app data
-  folder** is used, so the files don't clutter the user's Drive and other
-  apps can't see them. Storage counts against the user's own Drive, so the
-  backup costs you nothing to run.
+- **No words to remember.** With Google Drive backup, the encrypted files
+  *and* a copy of the master key (`key.bin`) go to the Drive's hidden **app
+  data folder**: other apps can't see it and it doesn't clutter the Drive.
+  A new phone signs in to the same Google account and everything comes back.
+  Trade-off: someone with full access to the user's Google account could
+  in principle read the backup. With "this phone only", the key never
+  leaves the phone (and a lost phone means a lost vault).
+- Storage counts against the user's own Drive, so the backup costs you
+  nothing to run.
 - **Anti-cheating:** sealed memories open based on the time from a server,
   counted forward with a timer that ignores the phone's clock. Changing the
   phone's date doesn't open anything early. Offline, sealed memories just
@@ -51,9 +53,12 @@ Built with Flutter, so one codebase runs on Android and iPhone.
 - Android's own automatic backup is switched off for this app, so the
   vault can't leak through it.
 - **New fingerprint = locked vault:** if anyone adds a fingerprint (or face)
-  to the phone, the app notices, throws away the saved key, and asks for the
-  recovery phrase. On Android this uses a Keystore key that Android itself
-  destroys when fingerprints change. On iPhone it compares Face ID / Touch
+  to the phone, the app notices and asks for the **phone's PIN** (never a
+  fingerprint) before opening, then trusts the new set. On Android this uses
+  a Keystore key that Android itself destroys when fingerprints change, and
+  the system PIN-only screen. On iPhone it compares Face ID / Touch ID's
+  enrolment state (iPhone has no PIN-only check, so the normal device check
+  is used). On iPhone it compares Face ID / Touch
   ID's enrolment state. The code is in `setup/android/MainActivity.kt` and
   `setup/ios/AppDelegate.swift`, and `setup.sh` copies it into place.
 
@@ -152,7 +157,7 @@ lib/
   theme.dart, widgets.dart   colours and shared UI pieces
   models/entry.dart          one day's memory and the sealing rules
   services/
-    crypto_service.dart      master key, recovery phrase, encryption
+    crypto_service.dart      master key, encryption, key backup for restore
     vault_service.dart       save / seal / open / export / delete / backup queue
     drive_backup.dart        Google Drive app-data folder upload and restore
     trusted_clock.dart       server time, so clock changes can't cheat
@@ -160,7 +165,6 @@ lib/
     biometric_guard.dart     notices when fingerprints change
     reminders.dart           evening reminder and unlock alerts
     settings.dart            small non-secret preferences
-    wordlist.dart            256 words for the recovery phrase
   screens/                   one file per screen
 test/entry_test.dart         tests for the sealing rules
 setup/android, setup/ios     native code that setup.sh copies in

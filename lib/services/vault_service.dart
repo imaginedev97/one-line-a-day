@@ -17,19 +17,21 @@ import 'test_data.dart';
 import 'trusted_clock.dart';
 
 /// Everything about the user's memories: saving, sealing, opening, backup,
-/// export and deletion. All files on disk are encrypted except `key.wrap`,
-/// which is itself locked by the recovery phrase.
+/// export and deletion. Every file on disk is encrypted.
 ///
 /// Layout inside the app's private documents folder:
 ///   vault/index.bin         encrypted JSON list of entries
-///   vault/key.wrap          master key, locked with the recovery phrase
 ///   vault/media/<id>.bin    encrypted voice / photo / video
+///
+/// With Google Drive backup, the same files plus `key.bin` (the vault key)
+/// go to the Drive's hidden app folder. Signing in to that Google account
+/// on a new phone brings everything back.
 class VaultService {
   VaultService._();
   static final VaultService instance = VaultService._();
 
   static const indexFile = 'index.bin';
-  static const wrappedKeyFile = 'key.wrap';
+  static const driveKeyFile = 'key.bin'; // only ever in Google Drive
 
   final _crypto = CryptoService.instance;
   final _settings = Settings.instance;
@@ -48,14 +50,11 @@ class VaultService {
 
   // ---------- key ----------
 
-  Future<void> saveWrappedKey(Uint8List blob) async {
-    await _file(wrappedKeyFile).writeAsBytes(blob, flush: true);
-    await _queueBackup({wrappedKeyFile});
-  }
-
-  Future<Uint8List?> readWrappedKey() async {
-    final f = _file(wrappedKeyFile);
-    return await f.exists() ? f.readAsBytes() : null;
+  /// Puts a copy of the vault key in Google Drive's hidden app folder, so a
+  /// new phone can restore by signing in. Only while unlocked.
+  Future<bool> backupKey() async {
+    if (_settings.backup != BackupProvider.googleDrive) return false;
+    return DriveBackup.instance.uploadBytes(driveKeyFile, _crypto.keyBytesForBackup);
   }
 
   // ---------- index ----------
@@ -387,11 +386,21 @@ class VaultService {
       }
     }
     _settings.pendingUploads = all;
+    await backupKey();
     await syncBackup(force: true);
   }
 
+  /// New phone (or app reinstalled): downloads the backup and its key from
+  /// the signed-in Google account, then opens the vault.
   Future<void> restoreFromDrive() async {
     await DriveBackup.instance.downloadAll(root);
+    final keyFile = _file(driveKeyFile);
+    if (!await keyFile.exists()) {
+      throw StateError('No One Line a Day backup found in this Google account.');
+    }
+    await _crypto.importKey(await keyFile.readAsBytes());
+    await keyFile.delete(); // the key lives in secure storage, never as a file
+    await load();
   }
 
   // ---------- export & delete ----------

@@ -1,5 +1,9 @@
 package PACKAGE_NAME
 
+import android.app.Activity
+import android.app.KeyguardManager
+import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.view.WindowManager
 import android.security.keystore.KeyGenParameterSpec
@@ -23,6 +27,8 @@ import javax.crypto.SecretKey
  */
 class MainActivity : FlutterFragmentActivity() {
     private val keyAlias = "one_line_a_day_biometric_canary"
+    private val pinRequest = 4711
+    private var pendingPin: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -31,6 +37,7 @@ class MainActivity : FlutterFragmentActivity() {
                 when (call.method) {
                     "enroll" -> result.success(enroll())
                     "status" -> result.success(status())
+                    "confirmCredential" -> confirmCredential(call.argument<String>("reason") ?: "", result)
                     else -> result.notImplemented()
                 }
             }
@@ -48,6 +55,34 @@ class MainActivity : FlutterFragmentActivity() {
                     result.notImplemented()
                 }
             }
+    }
+
+    /** The phone's PIN / pattern / password screen only: never a fingerprint. */
+    @Suppress("DEPRECATION")
+    private fun confirmCredential(reason: String, result: MethodChannel.Result) {
+        val km = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        if (!km.isDeviceSecure) {
+            result.success(false)
+            return
+        }
+        val intent: Intent? = km.createConfirmDeviceCredentialIntent("Confirm it's you", reason)
+        if (intent == null) {
+            result.success(false)
+            return
+        }
+        pendingPin?.success(false)
+        pendingPin = result
+        startActivityForResult(intent, pinRequest)
+    }
+
+    @Deprecated("Deprecated in Java")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == pinRequest) {
+            pendingPin?.success(resultCode == Activity.RESULT_OK)
+            pendingPin = null
+        }
     }
 
     private fun keyStore(): KeyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }

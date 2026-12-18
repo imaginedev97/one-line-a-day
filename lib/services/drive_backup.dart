@@ -107,6 +107,30 @@ class DriveBackup {
     return done;
   }
 
+  /// Uploads (or replaces) one small file from memory.
+  Future<bool> uploadBytes(String name, List<int> bytes) async {
+    final api = await _api();
+    if (api == null) return false;
+    try {
+      final existing = await _listIds(api);
+      final media = drive.Media(Stream.value(bytes), bytes.length);
+      final id = existing[name];
+      if (id != null) {
+        await api.files.update(drive.File(), id, uploadMedia: media);
+      } else {
+        await api.files.create(
+          drive.File()
+            ..name = name
+            ..parents = ['appDataFolder'],
+          uploadMedia: media,
+        );
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Downloads everything into [root]. Returns how many files came down.
   Future<int> downloadAll(Directory root) async {
     final api = await _api();

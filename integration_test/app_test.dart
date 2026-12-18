@@ -11,7 +11,6 @@ import 'package:integration_test/integration_test.dart';
 import 'package:one_line_a_day/game/memory_game.dart';
 import 'package:one_line_a_day/main.dart' as app;
 import 'package:one_line_a_day/models/entry.dart';
-import 'package:one_line_a_day/screens/secure_setup_screen.dart';
 import 'package:one_line_a_day/services/auth.dart';
 import 'package:one_line_a_day/services/reminders.dart';
 import 'package:one_line_a_day/services/vault_service.dart';
@@ -68,34 +67,11 @@ void main() {
     await tapOn(t, find.text('This phone only'));
     await tapOn(t, find.text('Continue without backup'));
 
-    log('lock your vault: keys, recovery phrase and the 2-word check');
+    log('lock your vault: no recovery words any more');
     await waitFor(t, find.text('Lock your vault'), step: 'lock your vault');
-    final sw = Stopwatch()..start();
-    await waitGone(t, find.text('Making your keys…'), timeout: const Duration(seconds: 180));
-    log('keys made in ${sw.elapsed.inSeconds}s');
-    await tapOn(t, find.text('Show'));
-    expect(find.text('••••••'), findsNothing, reason: 'words should be visible after Show');
-    await tapOn(t, find.byType(CheckboxListTile));
+    expect(find.textContaining('recovery'), findsNothing);
+    expect(find.textContaining('No backup'), findsOneWidget, reason: 'phone-only warning');
     await tapOn(t, find.text('Open my vault'));
-    await waitFor(t, find.text('Quick check'), step: 'phrase check');
-    final words = SecureSetupScreen.debugLastWords!;
-    int pos(String key) => int.parse(t
-            .widget<TextField>(find.byKey(Key(key)))
-            .decoration!
-            .labelText!
-            .replaceAll('Word ', '')) -
-        1;
-    // First a wrong answer: must be refused.
-    await t.enterText(find.byKey(const Key('check-a')), 'wrong');
-    await t.enterText(find.byKey(const Key('check-b')), 'words');
-    await tapOn(t, find.text('Check'));
-    await waitFor(t, find.textContaining("don't match"), step: 'wrong words refused');
-    await t.pump(const Duration(seconds: 4)); // let the message go
-    await tapOn(t, find.text('Open my vault'));
-    await waitFor(t, find.text('Quick check'), step: 'phrase check again');
-    await t.enterText(find.byKey(const Key('check-a')), words[pos('check-a')]);
-    await t.enterText(find.byKey(const Key('check-b')), words[pos('check-b')]);
-    await tapOn(t, find.text('Check'));
 
     log('today screen: write first, then seal');
     await waitFor(t, find.text('How was today, in one line?'), step: 'today screen');

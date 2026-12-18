@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 
 /// Set while the app intentionally leaves the foreground (camera, Google
@@ -35,6 +36,32 @@ class Auth {
     } catch (_) {
       return false;
     }
+  }
+
+  /// The phone's PIN / pattern / password only (never a fingerprint), used
+  /// after a new fingerprint was added. Android: the system PIN screen.
+  /// iPhone has no PIN-only check, so it uses the normal device check.
+  static Future<bool> confirmPhonePin(String reason) async {
+    if (debugOverride != null) return debugOverride!(reason);
+    return AppLockGuard.run(() async {
+      try {
+        final r = await const MethodChannel('one_line_a_day/biometric_guard')
+            .invokeMethod<bool>('confirmCredential', {'reason': reason});
+        return r ?? false;
+      } on MissingPluginException {
+        // fall through to the device check
+      } on PlatformException {
+        // fall through
+      }
+      try {
+        return await _auth.authenticate(
+          localizedReason: reason,
+          options: const AuthenticationOptions(biometricOnly: false, stickyAuth: true),
+        );
+      } catch (_) {
+        return false;
+      }
+    });
   }
 
   /// Fingerprint only: no fallback to the phone's PIN, so someone who knows

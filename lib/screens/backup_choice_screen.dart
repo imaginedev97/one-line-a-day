@@ -7,7 +7,7 @@ import '../services/settings.dart';
 import '../services/vault_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
-import 'phrase_screen.dart';
+import 'restore_screen.dart';
 import 'secure_setup_screen.dart';
 
 /// Step 1 of setup, and also "Change where backups go" from Settings.
@@ -74,14 +74,7 @@ class _BackupChoiceScreenState extends State<BackupChoiceScreen> {
   }
 
   Future<void> _restore() async {
-    final ok = await AppLockGuard.run(DriveBackup.instance.connect);
-    if (!mounted) return;
-    if (!ok) {
-      toast(context, "Couldn't connect to Google Drive.");
-      return;
-    }
-    s.backup = BackupProvider.googleDrive;
-    push(context, const PhraseScreen(restoreFromDrive: true));
+    push(context, const RestoreScreen());
   }
 
   @override
@@ -95,7 +88,8 @@ class _BackupChoiceScreenState extends State<BackupChoiceScreen> {
           const Text('STEP 1 OF 2', style: label),
         Text('Where should your backup live?', style: heading(28)),
         const Text(
-            'Everything is encrypted on your phone first. Your cloud only ever sees locked files.',
+            'Everything is encrypted on your phone. With Google Drive, signing in on a new phone '
+            'brings it all back.',
             style: body),
         Column(children: [
           for (final o in _options) ...[

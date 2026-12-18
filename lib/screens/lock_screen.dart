@@ -8,7 +8,7 @@ import '../services/reminders.dart';
 import '../services/trusted_clock.dart';
 import '../services/vault_service.dart';
 import '../theme.dart';
-import 'phrase_screen.dart';
+import 'restore_screen.dart';
 import 'today_screen.dart';
 
 class LockScreen extends StatefulWidget {
@@ -36,30 +36,39 @@ class _LockScreenState extends State<LockScreen> {
     });
     try {
       if (!await CryptoService.instance.hasStoredKey()) {
-        // e.g. app data was cleared: only the recovery phrase can help now
-        if (mounted) goTo(context, const PhraseScreen());
+        // e.g. app data was cleared: the Google Drive backup can bring it back
+        if (mounted) goTo(context, const RestoreScreen());
         return;
       }
       if (await BiometricGuard.changed()) {
-        // Someone added a fingerprint: the saved key can't be trusted any more.
-        await CryptoService.instance.forgetDeviceKey();
-        if (mounted) goTo(context, const PhraseScreen(fingerprintsChanged: true));
-        return;
-      }
-      final ok = await Auth.check('Open your vault');
-      if (!ok) {
-        if (mounted) setState(() => _error = 'Not recognised. Touch the sensor to try again.');
-        return;
+        // Someone added a fingerprint: the phone's PIN (not a fingerprint) must confirm.
+        final pinOk = await Auth.confirmPhonePin(
+            'A fingerprint was added to this phone. Enter your phone PIN to open your vault.');
+        if (!pinOk) {
+          if (mounted) {
+            setState(() => _error =
+                'A new fingerprint was added. Confirm with your phone PIN to open the vault.');
+          }
+          return;
+        }
+        await BiometricGuard.enroll(); // trust the phone's fingerprints from now on
+      } else {
+        final ok = await Auth.check('Open your vault');
+        if (!ok) {
+          if (mounted) setState(() => _error = 'Not recognised. Touch the sensor to try again.');
+          return;
+        }
       }
       await CryptoService.instance.loadKeyFromDevice();
       BiometricGuard.ensureEnrolled();
       await VaultService.instance.load();
       TrustedClock.instance.sync();
       VaultService.instance.syncBackup();
+      VaultService.instance.backupKey(); // in case it couldn't upload before
       Reminders.instance.refresh(VaultService.instance.entries);
       if (mounted) goTo(context, const TodayScreen());
     } catch (e) {
-      if (mounted) setState(() => _error = "Couldn't open the vault. Try your recovery phrase.");
+      if (mounted) setState(() => _error = "Couldn't open the vault. Please try again.");
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -109,11 +118,6 @@ class _LockScreenState extends State<LockScreen> {
                         fontWeight: FontWeight.w500,
                         color: _error == null ? C.text : C.danger)),
               ]),
-            ),
-            TextButton(
-              onPressed: () => push(context, const PhraseScreen()),
-              child: const Text('Use recovery phrase instead',
-                  style: TextStyle(color: C.soft, decoration: TextDecoration.underline)),
             ),
           ]),
         ),

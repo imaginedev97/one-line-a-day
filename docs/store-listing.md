@@ -40,11 +40,11 @@ HOW IT WORKS
 • Play today's 30-second memory game if you like. Your score is sealed too, so next year you can try to beat it.
 
 TWO LOCKS, TWO PROMISES
-• Privacy lock: the app opens only with your fingerprint (or Face ID), not your phone's PIN. If a new fingerprint is added to the phone, your vault locks until you enter your 12-word recovery phrase.
+• Privacy lock: the app opens only with your fingerprint (or Face ID), not your phone's PIN. If a new fingerprint is added to the phone, your vault asks for your phone's PIN before it opens.
 • Time lock: each entry stays sealed until its anniversary. Changing the phone's clock won't open it early. Can't wait? Break the seal with a 24-hour wait, or watch an ad to open a memory over 6 months old straight away (once a day).
 
 YOUR PRIVATE SPACE
-One Line a Day isn't another social network. There are no followers, public profiles, likes or endless feeds. No account, and no servers reading your diary: everything is encrypted on your phone. Optional encrypted backup goes to your own Google Drive.
+One Line a Day isn't another social network. There are no followers, public profiles, likes or endless feeds. No account, and no servers reading your diary: everything is encrypted on your phone. Optional backup goes to your own Google Drive, and a new phone gets it all back when you sign in. Nothing to write down, no words to remember.
 
 It's a personal space to capture the little things that might otherwise be forgotten.
 

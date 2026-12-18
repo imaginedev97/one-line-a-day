@@ -335,8 +335,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         // ----- backup drives -----
         const Text('BACKUP DRIVES', style: label),
         const Text(
-            'Memories are encrypted on this phone before they go anywhere. Your drive only ever '
-            'stores locked files, in a hidden folder only this app can see.',
+            'Memories are encrypted on this phone. The backup and the key that opens it live in a '
+            'hidden folder in your own Google Drive that other apps can\'t see, so signing in on '
+            'a new phone brings everything back.',
             style: TextStyle(fontSize: 13, color: C.muted, height: 1.45)),
         _driveCard(),
         _comingSoon('iCloud'),
