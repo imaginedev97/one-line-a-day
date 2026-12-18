@@ -34,6 +34,12 @@ PY
 
 mkdir -p results/store
 
+# The CI emulator's home screen is slow and keeps raising "Pixel Launcher isn't
+# responding" pop-ups over everything. Hide system error pop-ups for the test.
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put global anr_show_background 0 || true
+adb shell am force-stop com.google.android.apps.nexuslauncher || true
+
 # Store screenshots: the test leaves cache/shot-request (with a name) in the
 # app's own folder when a screen is ready; we photograph it and delete the note.
 ( while true; do
