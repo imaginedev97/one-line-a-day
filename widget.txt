@@ -1,0 +1,1 @@
+  [28] provider ProviderId{user:0, app:10194, cmp:ComponentInfo{com.imaginedev97.one_line_a_day/com.imaginedev97.one_line_a_day.OneLineWidget}}

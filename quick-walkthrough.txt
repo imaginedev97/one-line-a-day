@@ -1,0 +1,23 @@
+
+Running Gradle task 'assembleDebug'...                             27.2s
+✓ Built build/app/outputs/flutter-apk/app-debug.apk
+Installing build/app/outputs/flutter-apk/app-debug.apk...          625ms
+::group::✅ Passing tests
+✅ quick seal: media, auto-lock, restart, unseal, break seal, catch-up, export, delete
+STEP: fast setup
+STEP: seal today with a photo and a voice note (files go through the real encryption)
+STEP: a second memory, 3 days ago, then break its seal right away
+STEP: leaving the app locks the vault
+STEP: restart: key from secure storage still opens the saved vault
+STEP: break the seal finishes after 1 minute
+STEP: today's memory unseals after 2 minutes, with its photo and voice note
+STEP: missed yesterday: add a line for yesterday
+STEP: notifications get scheduled (never with the text)
+STEP: pending notifications: 19
+STEP: export zip contains every memory and its files, decrypted
+STEP: zip: media/2026-12-18-audio.m4a, media/2026-12-18-photo.png, entries.json, all-lines.txt
+STEP: delete everything
+STEP: ALL QUICK STEPS PASSED
+::endgroup::
+
+🎉 1 test passed.

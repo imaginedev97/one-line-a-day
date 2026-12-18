@@ -1,0 +1,40 @@
+
+Running Gradle task 'assembleDebug'...                          
+Checking the license for package NDK (Side by side) 28.2.13676358 in /usr/local/lib/android/sdk/licenses
+License for package NDK (Side by side) 28.2.13676358 accepted.
+Preparing "Install NDK (Side by side) 28.2.13676358 v.28.2.13676358".
+"Install NDK (Side by side) 28.2.13676358 v.28.2.13676358" ready.
+Installing NDK (Side by side) 28.2.13676358 in /usr/local/lib/android/sdk/ndk/28.2.13676358
+"Install NDK (Side by side) 28.2.13676358 v.28.2.13676358" complete.
+"Install NDK (Side by side) 28.2.13676358 v.28.2.13676358" finished.
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Checking the license for package CMake 3.22.1 in /usr/local/lib/android/sdk/licenses
+License for package CMake 3.22.1 accepted.
+Preparing "Install CMake 3.22.1 v.3.22.1".
+"Install CMake 3.22.1 v.3.22.1" ready.
+Installing CMake 3.22.1 in /usr/local/lib/android/sdk/cmake/3.22.1
+"Install CMake 3.22.1 v.3.22.1" complete.
+"Install CMake 3.22.1 v.3.22.1" finished.
+Running Gradle task 'assembleDebug'...                            272.6s
+✓ Built build/app/outputs/flutter-apk/app-debug.apk
+Installing build/app/outputs/flutter-apk/app-debug.apk...          568ms
+::group::✅ Passing tests
+✅ first launch → setup → seal today → vault → break seal → your data
+STEP: onboarding
+STEP: backup choice
+STEP: lock your vault: no recovery words any more
+STEP: today screen: write first, then seal
+STEP: today's game after sealing: finish round 1, miss in round 2
+STEP: vault calendar
+STEP: break the seal screen
+STEP: settings
+STEP: add test memories
+STEP: back to today: unlocked banner and reveal
+STEP: year in review PDF
+STEP: book: 76 memories, 23 KB
+STEP: store shots: vault and settings with test memories
+STEP: ALL STEPS PASSED
+::endgroup::
+
+🎉 1 test passed.
