@@ -38,6 +38,15 @@ class MainActivity : FlutterFragmentActivity() {
                     "enroll" -> result.success(enroll())
                     "status" -> result.success(status())
                     "confirmCredential" -> confirmCredential(call.argument<String>("reason") ?: "", result)
+                    "updateWidget" -> {
+                        OneLineWidget.save(
+                            this,
+                            call.argument<String>("lastSealedDay") ?: "",
+                            call.argument<Int>("streak") ?: 0,
+                            call.argument<String>("nextUnlockDay") ?: ""
+                        )
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }

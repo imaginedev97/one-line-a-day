@@ -51,6 +51,8 @@ tap_text "Continue without backup"; sleep 3; shot 5-lock-your-vault
 # The emulator has no fingerprint, so this should explain how to add one.
 sleep 3; shot 5-later
 
+adb shell dumpsys appwidget | grep -i "OneLineWidget" | head -3 > results/widget.txt || true
+echo "widget provider registered: $(test -s results/widget.txt && echo yes || echo NO)"
 adb logcat -d > results/logcat.txt
 grep -E "FATAL EXCEPTION|E/flutter|Unhandled Exception" -A15 results/logcat.txt > results/errors.txt || true
 adb shell wm size > results/screen-size.txt || true

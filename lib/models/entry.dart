@@ -1,6 +1,8 @@
-/// Set to true while testing: memories open 2 minutes after sealing and
-/// "break the seal" waits 1 minute instead of 24 hours. Must be false for release.
-const bool kQuickSealForTesting = false;
+/// Quick-test builds only: memories open 2 minutes after sealing and
+/// "break the seal" waits 1 minute instead of 24 hours. Switched on with
+/// `flutter build apk --dart-define=QUICK_SEAL=true` (GitHub builds a
+/// separate "quick test" APK this way). Normal builds are never affected.
+const bool kQuickSealForTesting = bool.fromEnvironment('QUICK_SEAL');
 
 /// One day's sealed memory. Stored only inside the encrypted index.
 class Entry {

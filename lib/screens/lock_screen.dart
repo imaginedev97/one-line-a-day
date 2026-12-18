@@ -5,6 +5,7 @@ import '../services/auth.dart';
 import '../services/biometric_guard.dart';
 import '../services/crypto_service.dart';
 import '../services/reminders.dart';
+import '../services/widget_sync.dart';
 import '../services/trusted_clock.dart';
 import '../services/vault_service.dart';
 import '../theme.dart';
@@ -66,6 +67,7 @@ class _LockScreenState extends State<LockScreen> {
       VaultService.instance.syncBackup();
       VaultService.instance.backupKey(); // in case it couldn't upload before
       Reminders.instance.refresh(VaultService.instance.entries);
+      WidgetSync.update();
       if (mounted) goTo(context, const TodayScreen());
     } catch (e) {
       if (mounted) setState(() => _error = "Couldn't open the vault. Please try again.");

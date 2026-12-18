@@ -284,6 +284,8 @@ class _TodayScreenState extends State<TodayScreen> {
     return AppPage(
       gap: 22,
       children: [
+        if (kQuickSealForTesting)
+          const Pill('QUICK TEST BUILD · memories open 2 minutes after sealing'),
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

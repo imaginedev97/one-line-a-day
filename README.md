@@ -124,11 +124,11 @@ If you skip this step, the app still works with **"This phone only"**.
 
 ### Testing without waiting a year
 
-In `lib/models/entry.dart`, set `kQuickSealForTesting = true`. Memories then
-open 2 minutes after sealing, and "break the seal" waits 1 minute. **Set it
-back to `false` before giving the app to anyone.** (The "unlocked today"
-banner only shows for real anniversaries. In test mode, open memories from
-the vault calendar.)
+Every GitHub build also makes a **quick-test APK** (artifact
+`one-line-a-day-QUICK-TEST-apk`): memories open 2 minutes after sealing and
+"break the seal" waits 1 minute. It shows a "QUICK TEST BUILD" label on the
+Today screen. Never give that one to real users. Locally:
+`flutter run --dart-define=QUICK_SEAL=true`. See **docs/testing-on-your-laptop.md**.
 
 Run the logic tests with `flutter test`.
 

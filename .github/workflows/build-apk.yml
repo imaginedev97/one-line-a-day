@@ -51,6 +51,18 @@ jobs:
           name: one-line-a-day-apk
           path: build/app/outputs/flutter-apk/app-release.apk
 
+      - name: Build the quick-test APK (memories open 2 minutes after sealing)
+        run: |
+          mkdir -p quick
+          cp build/app/outputs/flutter-apk/app-release.apk quick/normal.apk
+          flutter build apk --release --dart-define=QUICK_SEAL=true
+          mv build/app/outputs/flutter-apk/app-release.apk quick/one-line-a-day-QUICK-TEST.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: one-line-a-day-QUICK-TEST-apk
+          path: quick/one-line-a-day-QUICK-TEST.apk
+
   device-test:
     needs: build
     runs-on: ubuntu-latest

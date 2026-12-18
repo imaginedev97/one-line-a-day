@@ -8,6 +8,7 @@ import '../services/reminders.dart';
 import '../services/settings.dart';
 import '../services/trusted_clock.dart';
 import '../services/vault_service.dart';
+import '../services/widget_sync.dart';
 import '../theme.dart';
 import '../widgets.dart';
 import 'backup_choice_screen.dart';
@@ -62,6 +63,7 @@ class _RestoreScreenState extends State<RestoreScreen> {
       await BiometricGuard.enroll();
       TrustedClock.instance.sync();
       Reminders.instance.refresh(vault.entries);
+      WidgetSync.update();
       if (mounted) goTo(context, const TodayScreen());
     } catch (e) {
       setState(() {

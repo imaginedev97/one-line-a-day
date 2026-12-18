@@ -15,6 +15,7 @@ import 'reminders.dart';
 import 'settings.dart';
 import 'test_data.dart';
 import 'trusted_clock.dart';
+import 'widget_sync.dart';
 
 /// Everything about the user's memories: saving, sealing, opening, backup,
 /// export and deletion. Every file on disk is encrypted.
@@ -166,6 +167,7 @@ class VaultService {
     _entries.sort((a, b) => a.day.compareTo(b.day));
     await _saveIndex();
     Reminders.instance.refresh(_entries);
+    WidgetSync.update();
     await _queueBackup(entry.mediaFiles.toSet());
     return entry;
   }
@@ -311,6 +313,7 @@ class VaultService {
       ..sort((a, b) => a.day.compareTo(b.day));
     await _saveIndex();
     Reminders.instance.refresh(_entries);
+    WidgetSync.update();
     return added.length;
   }
 
@@ -457,6 +460,7 @@ class VaultService {
   /// Permanently deletes the vault on this phone and in the backup.
   Future<void> deleteEverything() async {
     await Reminders.instance.cancelAll();
+    await WidgetSync.clear();
     if (_settings.backup == BackupProvider.googleDrive) {
       await DriveBackup.instance.deleteAll();
       await DriveBackup.instance.disconnect();

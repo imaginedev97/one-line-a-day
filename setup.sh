@@ -30,6 +30,9 @@ MA=$(find android/app/src/main -name 'MainActivity.kt' | head -1)
 if [ -n "$MA" ]; then
   PKG=$(grep -m1 '^package ' "$MA" | sed 's/^package //; s/[[:space:]]*$//')
   sed "s/^package PACKAGE_NAME$/package $PKG/" setup/android/MainActivity.kt > "$MA"
+  # Home screen widget
+  sed "s/^package PACKAGE_NAME$/package $PKG/" setup/android/OneLineWidget.kt > "$(dirname "$MA")/OneLineWidget.kt"
+  cp -R setup/android/res/. android/app/src/main/res/
 fi
 
 # Release-build shrinking rules (prevents a crash at start)
@@ -63,6 +66,17 @@ if 'android:allowBackup' not in s:
 if "com.google.android.gms.ads.APPLICATION_ID" not in s:
     i = s.rindex("</application>")
     s = s[:i] + f'        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="{admob}"/>\n    ' + s[i:]
+# Home screen widget
+if "OneLineWidget" not in s:
+    widget = """        <receiver android:name=".OneLineWidget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/one_line_widget_info"/>
+        </receiver>
+"""
+    i = s.rindex("</application>")
+    s = s[:i] + widget + "    " + s[i:]
 # Receivers so scheduled reminders survive a restart
 if "ScheduledNotificationReceiver" not in s:
     receivers = """        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
