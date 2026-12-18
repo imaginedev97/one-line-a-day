@@ -54,4 +54,7 @@ grep -E "FATAL EXCEPTION|E/flutter|Unhandled Exception" -A15 results/logcat.txt 
 adb shell wm size > results/screen-size.txt || true
 
 echo "== errors in the real APK =="; head -60 results/errors.txt || true
+if grep -q "FATAL EXCEPTION" results/errors.txt; then
+  echo "The real APK crashed."; status=1
+fi
 exit $status

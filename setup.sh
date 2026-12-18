@@ -29,6 +29,9 @@ if [ -n "$MA" ]; then
   sed "s/^package PACKAGE_NAME$/package $PKG/" setup/android/MainActivity.kt > "$MA"
 fi
 
+# Release-build shrinking rules (prevents a crash at start)
+cp setup/android/proguard-rules.pro android/app/proguard-rules.pro
+
 MANIFEST=android/app/src/main/AndroidManifest.xml
 python3 - "$MANIFEST" "$ADMOB_ANDROID" <<'PY'
 import sys
@@ -74,6 +77,18 @@ PY
 for G in android/app/build.gradle.kts android/app/build.gradle; do
   [ -f "$G" ] || continue
   sed -i.bak 's/minSdk = flutter.minSdkVersion/minSdk = 23/; s/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' "$G" && rm -f "$G.bak"
+  # Use our shrinking rules in release builds
+  python3 - "$G" <<'PY'
+import re, sys
+p = sys.argv[1]
+s = open(p).read()
+if "proguard-rules.pro" not in s:
+    kts = p.endswith(".kts")
+    line = ('proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")'
+            if kts else "proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'")
+    s = re.sub(r"(buildTypes\s*\{\s*release\s*\{)", lambda m: m.group(1) + "\n            " + line, s, count=1)
+open(p, "w").write(s)
+PY
   # Reminders need Java 8+ date APIs on older Androids ("desugaring")
   python3 - "$G" <<'PY'
 import re, sys
