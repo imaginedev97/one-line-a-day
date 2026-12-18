@@ -29,10 +29,14 @@ jobs:
 
       - name: Install Android NDK (retries if the download is corrupted)
         run: |
-          for i in 1 2 3; do
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-37" > /dev/null && break
-            echo "NDK download failed, retrying ($i)…"; sleep 15
+          NDK="$ANDROID_HOME/ndk/28.2.13676358"
+          for i in 1 2 3 4; do
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-37" > /dev/null 2>&1 || true
+            if [ -f "$NDK/source.properties" ] && [ -x "$NDK/ndk-build" ]; then echo "NDK ready"; break; fi
+            echo "NDK download incomplete, wiping and retrying ($i)…"
+            rm -rf "$NDK" "$ANDROID_HOME/.temp" "$ANDROID_HOME/temp"; sleep 20
           done
+          [ -f "$NDK/source.properties" ] || { echo "NDK could not be installed"; exit 1; }
 
       - name: Unit tests
         run: flutter test test/
@@ -87,10 +91,14 @@ jobs:
 
       - name: Install Android NDK (retries if the download is corrupted)
         run: |
-          for i in 1 2 3; do
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-37" > /dev/null && break
-            echo "NDK download failed, retrying ($i)…"; sleep 15
+          NDK="$ANDROID_HOME/ndk/28.2.13676358"
+          for i in 1 2 3 4; do
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "platforms;android-37" > /dev/null 2>&1 || true
+            if [ -f "$NDK/source.properties" ] && [ -x "$NDK/ndk-build" ]; then echo "NDK ready"; break; fi
+            echo "NDK download incomplete, wiping and retrying ($i)…"
+            rm -rf "$NDK" "$ANDROID_HOME/.temp" "$ANDROID_HOME/temp"; sleep 20
           done
+          [ -f "$NDK/source.properties" ] || { echo "NDK could not be installed"; exit 1; }
 
       - uses: actions/download-artifact@v4
         with:
