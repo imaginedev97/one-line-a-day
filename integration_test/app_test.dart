@@ -11,6 +11,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:one_line_a_day/game/memory_game.dart';
 import 'package:one_line_a_day/main.dart' as app;
 import 'package:one_line_a_day/models/entry.dart';
+import 'package:one_line_a_day/screens/secure_setup_screen.dart';
 import 'package:one_line_a_day/services/auth.dart';
 import 'package:one_line_a_day/services/reminders.dart';
 import 'package:one_line_a_day/services/vault_service.dart';
@@ -54,12 +55,20 @@ void main() {
 
     await app.main();
 
-    log('splash then backup choice');
+    log('onboarding');
+    await waitFor(t, find.text('Personal media.\nNot social media.'), step: 'onboarding');
+    await tapOn(t, find.text('Next'));
+    await waitFor(t, find.text('Sealed for a year'), step: 'onboarding 2');
+    await tapOn(t, find.text('Next'));
+    await waitFor(t, find.text('Only you can open it'), step: 'onboarding 3');
+    await tapOn(t, find.text('Get started'));
+
+    log('backup choice');
     await waitFor(t, find.text('Where should your backup live?'), step: 'backup screen');
     await tapOn(t, find.text('This phone only'));
     await tapOn(t, find.text('Continue without backup'));
 
-    log('lock your vault: keys and recovery phrase');
+    log('lock your vault: keys, recovery phrase and the 2-word check');
     await waitFor(t, find.text('Lock your vault'), step: 'lock your vault');
     final sw = Stopwatch()..start();
     await waitGone(t, find.text('Making your keys…'), timeout: const Duration(seconds: 180));
@@ -68,12 +77,43 @@ void main() {
     expect(find.text('••••••'), findsNothing, reason: 'words should be visible after Show');
     await tapOn(t, find.byType(CheckboxListTile));
     await tapOn(t, find.text('Open my vault'));
+    await waitFor(t, find.text('Quick check'), step: 'phrase check');
+    final words = SecureSetupScreen.debugLastWords!;
+    int pos(String key) => int.parse(t
+            .widget<TextField>(find.byKey(Key(key)))
+            .decoration!
+            .labelText!
+            .replaceAll('Word ', '')) -
+        1;
+    // First a wrong answer: must be refused.
+    await t.enterText(find.byKey(const Key('check-a')), 'wrong');
+    await t.enterText(find.byKey(const Key('check-b')), 'words');
+    await tapOn(t, find.text('Check'));
+    await waitFor(t, find.textContaining("don't match"), step: 'wrong words refused');
+    await t.pump(const Duration(seconds: 4)); // let the message go
+    await tapOn(t, find.text('Open my vault'));
+    await waitFor(t, find.text('Quick check'), step: 'phrase check again');
+    await t.enterText(find.byKey(const Key('check-a')), words[pos('check-a')]);
+    await t.enterText(find.byKey(const Key('check-b')), words[pos('check-b')]);
+    await tapOn(t, find.text('Check'));
 
-    log('today screen');
+    log('today screen: write first, then seal');
     await waitFor(t, find.text('How was today, in one line?'), step: 'today screen');
     expect(find.textContaining('Remind me on'), findsOneWidget);
+    expect(find.text('Play'), findsNothing, reason: 'game card comes after sealing');
+    await t.enterText(find.byType(TextField).first, 'Testing the app on an emulator.');
+    await t.pump(const Duration(milliseconds: 300));
+    await tapOn(t, find.textContaining('Seal until'));
+    await waitFor(t, find.text('Seal today?'), step: 'seal dialog');
+    await tapOn(t, find.text('Seal it'));
+    await waitFor(t, find.text('Sealed'), step: 'seal animation');
+    await waitGone(t, find.text('Sealed'), timeout: const Duration(seconds: 8));
+    await waitFor(t, find.text("Today's line is sealed"), step: 'sealed card');
+    expect(VaultService.instance.entries.length, 1);
+    expect(VaultService.instance.entries.first.text, 'Testing the app on an emulator.');
+    expect(VaultService.instance.entries.first.remind, isTrue);
 
-    log("today's game: finish round 1, miss in round 2");
+    log("today's game after sealing: finish round 1, miss in round 2");
     await t.scrollUntilVisible(find.text('Play'), 200, scrollable: find.byType(Scrollable).first);
     await tapOn(t, find.text('Play'));
     await waitFor(t, find.text('Memory tiles'), step: 'game screen');
@@ -95,22 +135,15 @@ void main() {
     await waitFor(t, find.textContaining("Today's game: you remembered 3 tiles"),
         step: 'score card on today');
     expect(find.textContaining('Play again: watch a short video'), findsOneWidget);
-    await t.scrollUntilVisible(find.byType(TextField).first, -200,
-        scrollable: find.byType(Scrollable).first);
-    await t.enterText(find.byType(TextField).first, 'Testing the app on an emulator.');
-    await t.pump(const Duration(milliseconds: 300));
-    await tapOn(t, find.textContaining('Seal until'));
-    await waitFor(t, find.text('Seal today?'), step: 'seal dialog');
-    await tapOn(t, find.text('Seal it'));
-    await waitFor(t, find.text("Today's line is sealed"), step: 'sealed card');
-    expect(VaultService.instance.entries.length, 1);
-    expect(VaultService.instance.entries.first.text, 'Testing the app on an emulator.');
-    expect(VaultService.instance.entries.first.remind, isTrue);
-    expect(VaultService.instance.entries.first.gameScore, 3, reason: 'score sealed with the line');
+    expect(VaultService.instance.entries.first.gameScore, 3, reason: 'score added to the sealed line');
 
     log('vault calendar');
+    await t.scrollUntilVisible(find.byTooltip('Your vault'), -200,
+        scrollable: find.byType(Scrollable).first);
     await tapOn(t, find.byTooltip('Your vault'));
     await waitFor(t, find.text('Your vault'), step: 'vault screen');
+    expect(find.textContaining('Your first memory opens on'), findsOneWidget,
+        reason: 'empty state while nothing has opened yet');
     await tapOn(t,
         find.descendant(of: find.byType(GridView), matching: find.text('${DateTime.now().day}')));
 

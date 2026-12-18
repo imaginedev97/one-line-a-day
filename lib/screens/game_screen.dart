@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../game/memory_game.dart';
@@ -27,7 +28,8 @@ class GameScreen extends StatefulWidget {
 enum _Phase { intro, showing, input, between, over }
 
 class _GameScreenState extends State<GameScreen> {
-  late final List<int> _seq = MemoryGame.dailySequence(widget.day);
+  late final List<int> _seq =
+      widget.bonus ? MemoryGame.extraSequence(widget.day) : MemoryGame.dailySequence(widget.day);
   _Phase _phase = _Phase.intro;
   int _length = MemoryGame.startLength;
   int _best = 0; // longest pattern repeated correctly
@@ -72,12 +74,14 @@ class _GameScreenState extends State<GameScreen> {
   Future<void> _tap(int tile) async {
     if (_phase != _Phase.input) return;
     if (tile != _seq[_inputPos]) {
+      HapticFeedback.heavyImpact();
       setState(() {
         _wrong = tile;
         _phase = _Phase.over;
       });
       return;
     }
+    HapticFeedback.selectionClick();
     setState(() => _lit = tile);
     await _wait(150);
     if (_cancelled) return;
@@ -149,8 +153,8 @@ class _GameScreenState extends State<GameScreen> {
           if (_phase == _Phase.intro) ...[
             Text(
                 widget.bonus
-                    ? 'Your extra go for today. If you beat your earlier score, the new best is '
-                        'sealed with today\'s line.'
+                    ? 'Your extra go for today, with a fresh pattern. If you beat your earlier score, '
+                        'the new best is sealed with today\'s line.'
                     : 'Watch the tiles light up, then tap them in the same order. Each round adds one '
                         'more tile. One go per day: your score is sealed with today\'s line.',
                 style: body),

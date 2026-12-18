@@ -7,6 +7,7 @@ import '../services/settings.dart';
 import '../theme.dart';
 import 'backup_choice_screen.dart';
 import 'lock_screen.dart';
+import 'onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -29,8 +30,14 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   void _next() {
     if (!mounted) return;
-    goTo(context,
-        Settings.instance.setupDone ? const LockScreen() : const BackupChoiceScreen());
+    final s = Settings.instance;
+    goTo(
+        context,
+        s.setupDone
+            ? const LockScreen()
+            : s.onboardingSeen
+                ? const BackupChoiceScreen()
+                : const OnboardingScreen());
   }
 
   @override

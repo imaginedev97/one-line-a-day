@@ -7,6 +7,17 @@ void main() {
     expect(MemoryGame.dailySequence('2026-12-18'), MemoryGame.dailySequence('2026-12-18'));
   });
 
+  test('patterns are locked: updates must never change an old day', () {
+    expect(MemoryGame.dailySequence('2026-12-18'),
+        [0, 8, 3, 5, 0, 3, 6, 3, 7, 8, 2, 3, 0, 6, 3, 8, 2, 7, 1, 6]);
+    expect(MemoryGame.extraSequence('2026-12-18'),
+        [0, 7, 5, 8, 5, 2, 1, 0, 3, 4, 6, 0, 4, 5, 4, 8, 0, 7, 4, 0]);
+  });
+
+  test('the extra go has a different pattern from the daily one', () {
+    expect(MemoryGame.extraSequence('2026-12-18'), isNot(MemoryGame.dailySequence('2026-12-18')));
+  });
+
   test('different days give different patterns', () {
     expect(MemoryGame.dailySequence('2026-12-18'), isNot(MemoryGame.dailySequence('2026-12-19')));
   });

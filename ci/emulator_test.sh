@@ -43,9 +43,11 @@ cat results/install.txt
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1
 sleep 1.2; shot 1-splash
-sleep 5;   shot 2-backup-choice
-tap_text "This phone only"; sleep 1; shot 3-phone-only-picked
-tap_text "Continue without backup"; sleep 3; shot 4-lock-your-vault
+sleep 5;   tap_text "Wait"; sleep 1; shot 2-onboarding
+tap_text "Next"; sleep 1; shot 3-onboarding-2
+tap_text "Skip"; sleep 2; shot 4-backup-choice
+tap_text "This phone only"; sleep 1
+tap_text "Continue without backup"; sleep 3; shot 5-lock-your-vault
 # The emulator has no fingerprint, so this should explain how to add one.
 sleep 3; shot 5-later
 

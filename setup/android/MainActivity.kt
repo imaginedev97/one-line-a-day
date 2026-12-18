@@ -1,6 +1,7 @@
 package PACKAGE_NAME
 
 import android.os.Build
+import android.view.WindowManager
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
@@ -31,6 +32,20 @@ class MainActivity : FlutterFragmentActivity() {
                     "enroll" -> result.success(enroll())
                     "status" -> result.success(status())
                     else -> result.notImplemented()
+                }
+            }
+        // Hides the vault from screenshots, screen recording and the recent-apps preview.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "one_line_a_day/screen")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "secure") {
+                    val on = call.argument<Boolean>("on") ?: true
+                    runOnUiThread {
+                        if (on) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    }
+                    result.success(true)
+                } else {
+                    result.notImplemented()
                 }
             }
     }

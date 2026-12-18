@@ -118,10 +118,11 @@ class VaultService {
     File? video,
     bool remind = true,
     int? gameScore,
+    DateTime? forDay, // set only for "Missed yesterday?"
   }) async {
     final now = DateTime.now();
-    final day = dayKey(now);
-    if (entryForDay(day) != null) throw StateError('Today is already sealed');
+    final day = dayKey(forDay ?? now);
+    if (entryForDay(day) != null) throw StateError('That day is already sealed');
     final id = _newId();
 
     Future<String?> store(File? f, String kind) async {
@@ -145,6 +146,7 @@ class VaultService {
       videoFile: await store(video, 'video'),
       remind: remind,
       gameScore: gameScore,
+      writtenLate: forDay != null,
     );
     _entries.add(entry);
     _entries.sort((a, b) => a.day.compareTo(b.day));
@@ -195,6 +197,19 @@ class VaultService {
   Future<void> cancelBreak(Entry e) async {
     e.breakRequestedAt = null;
     await _saveIndex();
+  }
+
+  // ---------- missed yesterday ----------
+
+  DateTime get yesterday {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day - 1);
+  }
+
+  /// Only for people already using the app, and only for yesterday.
+  bool get canCatchUpYesterday {
+    final y = dayKey(yesterday);
+    return entryForDay(y) == null && _entries.any((e) => e.day.compareTo(y) < 0);
   }
 
   // ---------- today's game ----------

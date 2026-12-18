@@ -8,6 +8,7 @@ import 'package:video_player/video_player.dart';
 
 import '../game/memory_game.dart';
 import '../models/entry.dart';
+import '../seal_widgets.dart';
 import '../services/trusted_clock.dart';
 import '../services/vault_service.dart';
 import '../theme.dart';
@@ -131,12 +132,16 @@ class _RevealScreenState extends State<RevealScreen> {
           Text(e.openedEarly ? 'Opened early' : _ago(), style: const TextStyle(fontSize: 15, color: C.muted)),
           const SizedBox(height: 6),
           Text(DateFormat('d MMMM y').format(e.date), style: heading(28)),
+          if (e.writtenLate) ...[
+            const SizedBox(height: 8),
+            const Pill('Written the next day'),
+          ],
         ]),
         CardBox(
           padding: const EdgeInsets.all(24),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (e.text.isNotEmpty)
-              Text('“${e.text}”', style: heading(23, weight: FontWeight.w500)),
+              UnsealedText(text: '“${e.text}”', style: heading(23, weight: FontWeight.w500)),
             if (_photo != null) ...[
               const SizedBox(height: 18),
               ClipRRect(

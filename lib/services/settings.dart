@@ -53,6 +53,13 @@ class Settings {
   bool get dayBeforeOn => _p.getBool('day_before_on') ?? true;
   set dayBeforeOn(bool v) => _p.setBool('day_before_on', v);
 
+  bool get onboardingSeen => _p.getBool('onboarding_seen') ?? false;
+  set onboardingSeen(bool v) => _p.setBool('onboarding_seen', v);
+
+  /// Hide the vault from screenshots and the recent-apps preview (Android).
+  bool get blockScreenshots => _p.getBool('block_screenshots') ?? true;
+  set blockScreenshots(bool v) => _p.setBool('block_screenshots', v);
+
   /// Today's game: "yyyy-MM-dd:<score>" or "yyyy-MM-dd:skip". One go per day.
   String? get gameLog => _p.getString('game_log');
   set gameLog(String? v) => v == null ? _p.remove('game_log') : _p.setString('game_log', v);

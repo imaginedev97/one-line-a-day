@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../main.dart';
@@ -15,6 +17,9 @@ import 'today_screen.dart';
 /// Step 2 of setup: fingerprint + recovery phrase.
 class SecureSetupScreen extends StatefulWidget {
   const SecureSetupScreen({super.key});
+
+  /// Automated tests only: the words last shown, so the test can answer the check.
+  static List<String>? debugLastWords;
 
   @override
   State<SecureSetupScreen> createState() => _SecureSetupScreenState();
@@ -40,10 +45,61 @@ class _SecureSetupScreenState extends State<SecureSetupScreen> {
     if (!bio) return;
     final vault = await CryptoService.instance.createVault();
     await VaultService.instance.saveWrappedKey(vault.wrappedKey);
+    SecureSetupScreen.debugLastWords = vault.words;
     if (mounted) setState(() => _words = vault.words);
   }
 
+  /// Asks for two of the words back, so people really write them down.
+  Future<bool> _checkPhrase() async {
+    final words = _words!;
+    final rnd = Random();
+    final a = rnd.nextInt(6); // one from the first half
+    final b = 6 + rnd.nextInt(6); // one from the second half
+    final ca = TextEditingController(), cb = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: C.card,
+        title: const Text('Quick check'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Type these two words from your paper, to make sure you have them.',
+              style: body),
+          const SizedBox(height: 12),
+          TextField(
+              key: const Key('check-a'),
+              controller: ca,
+              autocorrect: false,
+              decoration: InputDecoration(labelText: 'Word ${a + 1}')),
+          const SizedBox(height: 8),
+          TextField(
+              key: const Key('check-b'),
+              controller: cb,
+              autocorrect: false,
+              decoration: InputDecoration(labelText: 'Word ${b + 1}')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Back')),
+          FilledButton(
+            onPressed: () => Navigator.pop(
+                c,
+                ca.text.trim().toLowerCase() == words[a] &&
+                    cb.text.trim().toLowerCase() == words[b]),
+            child: const Text('Check'),
+          ),
+        ],
+      ),
+    );
+    ca.dispose();
+    cb.dispose();
+    return ok == true;
+  }
+
   Future<void> _finish() async {
+    if (!await _checkPhrase()) {
+      if (mounted) toast(context, "Those words don't match. Check what you wrote down.");
+      return;
+    }
+    if (!mounted) return;
     setState(() => _busy = true);
     final ok = await Auth.check('Confirm your fingerprint to finish');
     if (!mounted) return;

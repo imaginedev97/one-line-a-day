@@ -11,12 +11,15 @@ import 'package:record/record.dart';
 import '../main.dart';
 import '../game/memory_game.dart';
 import '../models/entry.dart';
+import '../seal_widgets.dart';
 import '../services/ads.dart';
+import '../services/screen_guard.dart';
 import '../services/auth.dart';
 import '../services/settings.dart';
 import '../services/vault_service.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'catch_up_screen.dart';
 import 'game_screen.dart';
 import 'reveal_screen.dart';
 import 'settings_screen.dart';
@@ -50,6 +53,7 @@ class _TodayScreenState extends State<TodayScreen> {
   @override
   void initState() {
     super.initState();
+    ScreenGuard.apply();
     _text.addListener(() => setState(() {}));
     _player.onPlayerComplete.listen((_) {
       if (mounted) setState(() => _playing = false);
@@ -214,6 +218,11 @@ class _TodayScreenState extends State<TodayScreen> {
           gameScore: game != null && game >= 0 ? game : null);
       _audio = _photo = _video = null;
       _text.clear();
+      FocusManager.instance.primaryFocus?.unfocus();
+      if (mounted) {
+        setState(() => _sealing = false);
+        await showSealAnimation(context, 'Opens on $opens');
+      }
     } catch (e) {
       if (mounted) toast(context, "Couldn't seal: $e");
     } finally {
@@ -249,8 +258,30 @@ class _TodayScreenState extends State<TodayScreen> {
               onPressed: () => push(context, const SettingsScreen()).then((_) => setState(() {}))),
         ]),
         if (unlocked.isNotEmpty) _UnlockedBanner(entry: unlocked.first),
+        if (_vault.canCatchUpYesterday)
+          CardBox(
+            color: C.warmCard,
+            border: C.warmLine,
+            onTap: () => push<bool>(context, const CatchUpScreen()).then((_) => setState(() {})),
+            child: Row(children: [
+              const Icon(Icons.history, color: C.accent),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Missed yesterday?',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(
+                      'Add a line for ${DateFormat('d MMMM').format(_vault.yesterday)} until midnight.',
+                      style: small),
+                ]),
+              ),
+              const Icon(Icons.chevron_right, color: C.muted),
+            ]),
+          ),
         if (sealed != null) _SealedToday(entry: sealed, streak: _vault.streak()) else ..._capture(),
-        _GameCard(
+        if (sealed != null)
+          _GameCard(
           state: _vault.todayGame,
           sealed: sealed != null,
           onPlay: _playGame,
@@ -285,6 +316,7 @@ class _TodayScreenState extends State<TodayScreen> {
           const SizedBox(height: 12),
           TextField(
             controller: _text,
+            autofocus: true,
             maxLength: _maxChars,
             minLines: 3,
             maxLines: 4,

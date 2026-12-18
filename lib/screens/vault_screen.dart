@@ -75,6 +75,18 @@ class _VaultScreenState extends State<VaultScreen> {
         if (now == null)
           const Text('Offline: sealed memories open once the time can be checked online.',
               style: small),
+        if (entries.isEmpty)
+          _EmptyState(
+            title: 'Your vault is empty, for now',
+            text: 'Seal your first line today. It opens on '
+                '${DateFormat('d MMMM y').format(DateTime(DateTime.now().year + 1, DateTime.now().month, DateTime.now().day))}.',
+          )
+        else if (unlocked.isEmpty && !entries.any((e) => e.isOpenAt(now) == true))
+          _EmptyState(
+            title: 'Your first memory opens on ${DateFormat('d MMMM y').format(entries.first.unlockAt)}',
+            text: '${entries.length} ${entries.length == 1 ? 'line is' : 'lines are'} sealed and waiting. '
+                '${_daysUntil(entries.first.unlockAt)} to go.',
+          ),
         CardBox(
           padding: const EdgeInsets.all(18),
           child: Column(children: [
@@ -112,6 +124,34 @@ class _VaultScreenState extends State<VaultScreen> {
       ],
     );
   }
+}
+
+String _daysUntil(DateTime d) {
+  final n = DateUtils.dateOnly(DateTime.now());
+  final days = DateUtils.dateOnly(d).difference(n).inDays;
+  return days == 1 ? '1 day' : '$days days';
+}
+
+class _EmptyState extends StatelessWidget {
+  final String title;
+  final String text;
+  const _EmptyState({required this.title, required this.text});
+
+  @override
+  Widget build(BuildContext context) => CardBox(
+        padding: const EdgeInsets.all(22),
+        child: Row(children: [
+          const Icon(Icons.lock_clock, color: C.accent, size: 34),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: heading(17, weight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              Text(text, style: const TextStyle(fontSize: 14, color: C.soft, height: 1.45)),
+            ]),
+          ),
+        ]),
+      );
 }
 
 class _MonthGrid extends StatelessWidget {

@@ -8,6 +8,7 @@ import '../services/ads.dart';
 import '../services/auth.dart';
 import '../services/drive_backup.dart';
 import '../services/reminders.dart';
+import '../services/screen_guard.dart';
 import '../services/settings.dart';
 import '../services/vault_service.dart';
 import '../theme.dart';
@@ -369,6 +370,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const Text("Notifications never show what you wrote. You can switch off the reminder "
             'for a single line when you seal it.', style: small),
+
+        // ----- privacy -----
+        const Text('PRIVACY', style: label),
+        CardBox(
+          padding: const EdgeInsets.fromLTRB(18, 6, 18, 6),
+          child: _switch('Block screenshots',
+              'Hides your vault from screenshots, screen recording and the recent-apps view',
+              _s.blockScreenshots, (v) {
+            setState(() => _s.blockScreenshots = v);
+            ScreenGuard.apply();
+          }),
+        ),
 
         // ----- your data -----
         const Text('YOUR DATA', style: label),
