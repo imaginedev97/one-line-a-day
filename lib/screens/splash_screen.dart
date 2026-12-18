@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../main.dart';
 import '../services/settings.dart';
+import '../logo_mark.dart';
 import '../theme.dart';
 import 'backup_choice_screen.dart';
 import 'lock_screen.dart';
@@ -72,34 +73,20 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 child: FadeTransition(
                   opacity: fade,
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Container(
-                      width: 112,
-                      height: 112,
-                      decoration: BoxDecoration(
-                        color: C.card,
-                        borderRadius: BorderRadius.circular(32),
-                        border: Border.all(color: C.line2, width: 1.5),
-                      ),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        const Icon(Icons.nightlight_outlined, size: 40, color: C.accent),
-                        const SizedBox(height: 14),
-                        AnimatedBuilder(
-                          animation: line,
-                          builder: (_, __) => Container(
-                            width: 72 * line.value,
-                            height: 3,
-                            decoration: BoxDecoration(
-                                color: C.accent, borderRadius: BorderRadius.circular(2)),
-                          ),
-                        ),
-                      ]),
+                    AnimatedBuilder(
+                      animation: line,
+                      builder: (_, __) => LogoMark(size: 132, lineProgress: line.value),
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 20),
                     Text('One Line a Day', style: heading(34)),
                     const SizedBox(height: 12),
                     Text('Personal media. Not social media.',
                         textAlign: TextAlign.center,
-                        style: heading(19, weight: FontWeight.w600, color: C.accent)),
+                        style: const TextStyle(
+                            fontFamily: 'serif',
+                            fontStyle: FontStyle.italic,
+                            fontSize: 21,
+                            color: C.accent)),
                     const SizedBox(height: 10),
                     const Text('One line today. A memory next year.',
                         textAlign: TextAlign.center, style: TextStyle(fontSize: 16, color: C.soft, height: 1.5)),

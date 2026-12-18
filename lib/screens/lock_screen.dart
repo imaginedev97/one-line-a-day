@@ -8,6 +8,7 @@ import '../services/reminders.dart';
 import '../services/widget_sync.dart';
 import '../services/trusted_clock.dart';
 import '../services/vault_service.dart';
+import '../logo_mark.dart';
 import '../theme.dart';
 import 'restore_screen.dart';
 import 'today_screen.dart';
@@ -83,7 +84,7 @@ class _LockScreenState extends State<LockScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(32, 64, 32, 32),
           child: Column(children: [
-            const Icon(Icons.nightlight_outlined, color: C.accent, size: 40),
+            const LogoMark(size: 56),
             const SizedBox(height: 12),
             Text('One Line a Day', style: heading(30)),
             const SizedBox(height: 10),
